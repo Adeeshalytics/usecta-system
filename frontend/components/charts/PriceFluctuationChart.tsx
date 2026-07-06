@@ -1,0 +1,152 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { api } from "@/lib/api";
+import type { PriceTrends } from "@/lib/types";
+import { useCurrency } from "@/lib/currency";
+
+export default function PriceFluctuationChart() {
+  const { ccy } = useCurrency();
+  const [data, setData] = useState<PriceTrends | null>(null);
+  const [selected, setSelected] = useState<string>("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api
+      .priceTrends(2)
+      .then((d) => {
+        setData(d);
+        if (d.items.length) setSelected(d.items[0].item_id);
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  const item = useMemo(
+    () => data?.items.find((i) => i.item_id === selected) ?? null,
+    [data, selected]
+  );
+
+  const chartData = useMemo(
+    () =>
+      item?.points.map((p) => ({
+        tender: p.tender.replace("SPMC/", ""),
+        lowest: ccy === "USD" ? p.lowest_usd ?? 0 : p.lowest_lkr,
+      })) ?? [],
+    [item, ccy]
+  );
+
+  const fmt = (v: number) =>
+    ccy === "USD"
+      ? `$${Number(v).toLocaleString(undefined, { minimumFractionDigits: 2 })}`
+      : `Rs ${Number(v).toLocaleString()}`;
+
+  if (loading)
+    return (
+      <div className="card p-6 text-sm text-muted">Loading price trends…</div>
+    );
+
+  if (!data || data.items.length === 0)
+    return (
+      <div className="card p-6">
+        <h2 className="text-sm font-medium text-primary mb-1">
+          Lowest-price fluctuation
+        </h2>
+        <p className="text-sm text-muted">
+          Needs an item priced in at least two tenders. Upload more historical
+          data to see trends.
+        </p>
+      </div>
+    );
+
+  return (
+    <div className="card p-5">
+      <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
+        <div>
+          <h2 className="text-sm font-medium text-primary">
+            Lowest-price fluctuation
+          </h2>
+          <p className="text-[11px] text-muted">
+            Lowest {ccy}/kg per tender · {data.items.length} items tracked across
+            tenders
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          {item?.change_pct != null && (
+            <span
+              className={`text-sm mono font-medium ${
+                item.change_pct > 0
+                  ? "text-danger"
+                  : item.change_pct < 0
+                  ? "text-success"
+                  : "text-muted"
+              }`}
+            >
+              {item.change_pct > 0 ? "▲" : item.change_pct < 0 ? "▼" : ""}{" "}
+              {item.change_pct > 0 ? "+" : ""}
+              {item.change_pct}%
+            </span>
+          )}
+          <select
+            className="input max-w-[260px]"
+            value={selected}
+            onChange={(e) => setSelected(e.target.value)}
+          >
+            {data.items.map((i) => (
+              <option key={i.item_id} value={i.item_id}>
+                {i.item_name}
+                {i.change_pct != null
+                  ? `  (${i.change_pct > 0 ? "+" : ""}${i.change_pct}%)`
+                  : ""}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <ResponsiveContainer width="100%" height={260}>
+        <LineChart data={chartData} margin={{ top: 5, right: 10, bottom: 5, left: 0 }}>
+          <CartesianGrid stroke="#2A2D3A" strokeDasharray="3 3" />
+          <XAxis
+            dataKey="tender"
+            tick={{ fill: "#6B7280", fontSize: 12 }}
+            axisLine={{ stroke: "#2A2D3A" }}
+            tickLine={false}
+          />
+          <YAxis
+            tick={{ fill: "#6B7280", fontSize: 12 }}
+            axisLine={{ stroke: "#2A2D3A" }}
+            tickLine={false}
+            width={80}
+            tickFormatter={fmt}
+          />
+          <Tooltip
+            contentStyle={{
+              background: "#1A1D27",
+              border: "1px solid #2A2D3A",
+              borderRadius: 8,
+              color: "#F9FAFB",
+            }}
+            formatter={(v: number) => [fmt(v), "Lowest"]}
+          />
+          <Line
+            type="monotone"
+            dataKey="lowest"
+            stroke="#3B82F6"
+            strokeWidth={2}
+            dot={{ fill: "#3B82F6", r: 4 }}
+            activeDot={{ r: 6 }}
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

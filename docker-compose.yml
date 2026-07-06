@@ -1,0 +1,60 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: spmc_postgres
+    environment:
+      POSTGRES_DB: spmc_tender
+      POSTGRES_USER: spmc
+      POSTGRES_PASSWORD: spmc_pass
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      # Host 5434 to avoid clashing with other local Postgres on 5432.
+      # Backend connects over the internal network (postgres:5432), not this.
+      - "5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U spmc -d spmc_tender"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: spmc_backend
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    environment:
+      DATABASE_URL: postgresql://spmc:spmc_pass@postgres:5432/spmc_tender
+      SECRET_KEY: change-me-in-production
+      ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: "1440"
+      SEED_ADMIN_EMAIL: admin@spmc.local
+      SEED_ADMIN_PASSWORD: admin123
+      # Frontend is published on host 3001 (3000 taken by another project).
+      FRONTEND_ORIGIN: http://localhost:3001
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+      - uploads:/app/uploads
+
+  frontend:
+    build: ./frontend
+    container_name: spmc_frontend
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+      NEXTAUTH_SECRET: change-me-nextauth
+      NEXTAUTH_URL: http://localhost:3001
+    ports:
+      # Host 3001 to avoid clashing with another local dev server on 3000.
+      - "3001:3000"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
+  uploads:

@@ -1,0 +1,94 @@
+"use client";
+
+import {
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import type { PriceHistoryRow } from "@/lib/types";
+import { useCurrency } from "@/lib/currency";
+
+const COLORS = [
+  "#3B82F6",
+  "#22C55E",
+  "#F59E0B",
+  "#EF4444",
+  "#A855F7",
+  "#14B8A6",
+  "#EC4899",
+];
+
+/** Pivots price history into one line series per local agent, x = tender. */
+export default function PriceTrendChart({ rows }: { rows: PriceHistoryRow[] }) {
+  const { ccy, rate } = useCurrency();
+  const conv = (lkr: number) => (ccy === "USD" ? lkr / rate : lkr);
+  const priced = rows.filter((r) => r.unit_price_lkr != null);
+  if (priced.length === 0) {
+    return (
+      <div className="text-sm text-muted py-8 text-center">
+        No priced records to chart yet.
+      </div>
+    );
+  }
+
+  // Order tenders by closing date (fallback: reference).
+  const tenderKey = (r: PriceHistoryRow) => r.tender_reference ?? "—";
+  const tenders = Array.from(new Set(priced.map(tenderKey)));
+  const agents = Array.from(
+    new Set(priced.map((r) => r.local_agent ?? "Unknown"))
+  );
+
+  const data = tenders.map((t) => {
+    const point: Record<string, unknown> = { tender: t };
+    for (const a of agents) {
+      const match = priced.find(
+        (r) => tenderKey(r) === t && (r.local_agent ?? "Unknown") === a
+      );
+      if (match && match.unit_price_lkr != null)
+        point[a] = conv(match.unit_price_lkr);
+    }
+    return point;
+  });
+
+  return (
+    <ResponsiveContainer width="100%" height={320}>
+      <LineChart data={data} margin={{ top: 8, right: 16, bottom: 8, left: 8 }}>
+        <CartesianGrid strokeDasharray="3 3" stroke="#2A2D3A" />
+        <XAxis dataKey="tender" stroke="#6B7280" fontSize={12} />
+        <YAxis
+          stroke="#6B7280"
+          fontSize={12}
+          tickFormatter={(v) =>
+            ccy === "USD" ? `$${v}` : `Rs ${Number(v).toLocaleString()}`
+          }
+        />
+        <Tooltip
+          contentStyle={{
+            background: "#1A1D27",
+            border: "1px solid #2A2D3A",
+            borderRadius: 8,
+            fontSize: 12,
+          }}
+          labelStyle={{ color: "#F9FAFB" }}
+        />
+        <Legend wrapperStyle={{ fontSize: 12 }} />
+        {agents.map((a, i) => (
+          <Line
+            key={a}
+            type="monotone"
+            dataKey={a}
+            stroke={COLORS[i % COLORS.length]}
+            strokeWidth={2}
+            dot={{ r: 3 }}
+            connectNulls
+          />
+        ))}
+      </LineChart>
+    </ResponsiveContainer>
+  );
+}
