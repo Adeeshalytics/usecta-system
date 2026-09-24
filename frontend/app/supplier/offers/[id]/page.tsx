@@ -122,7 +122,7 @@ export default function PortalOffer() {
     run("delete", async () => {
       if (!confirm("Delete this draft offer?")) return;
       await portal.deleteOffer(o.id);
-      router.push(`/portal/tenders/${o.tender_id}`);
+      router.push(`/supplier/tenders/${o.tender_id}`);
     });
 
   const upload = (docType: string, file: File) =>
@@ -159,7 +159,7 @@ export default function PortalOffer() {
 
   return (
     <div className="space-y-6">
-      <Link href={`/portal/tenders/${o.tender_id}`} className="inline-flex items-center gap-2 text-sm text-muted hover:text-primary">
+      <Link href={`/supplier/tenders/${o.tender_id}`} className="inline-flex items-center gap-2 text-sm text-muted hover:text-primary">
         <ArrowLeft size={16} /> {o.tender_title}
       </Link>
 

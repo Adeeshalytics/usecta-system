@@ -11,18 +11,18 @@ import NotificationBell from "./NotificationBell";
 
 // Pages a visitor can open without signing in.
 const PUBLIC = [
-  "/portal",
-  "/portal/login",
-  "/portal/register",
-  "/portal/verify-email",
-  "/portal/forgot-password",
-  "/portal/reset-password",
+  "/supplier",
+  "/supplier/login",
+  "/supplier/register",
+  "/supplier/verify-email",
+  "/supplier/forgot-password",
+  "/supplier/reset-password",
 ];
 
 const NAV = [
-  { href: "/portal/tenders", label: "Open tenders" },
-  { href: "/portal/offers", label: "My offers" },
-  { href: "/portal/profile", label: "Company profile" },
+  { href: "/supplier/tenders", label: "Open tenders" },
+  { href: "/supplier/offers", label: "My offers" },
+  { href: "/supplier/profile", label: "Company profile" },
 ];
 
 const MeContext = createContext<{ me: PortalMe | null; reload: () => void }>({
@@ -53,7 +53,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
     const isSupplier = !!getToken() && getTokenRole() === "supplier";
     setSignedIn(isSupplier);
     if (!isPublic && !isSupplier) {
-      router.replace("/portal/login");
+      router.replace("/supplier/login");
       return;
     }
     setReady(true);
@@ -64,7 +64,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
     clearTokens();
     setMe(null);
     setSignedIn(false);
-    router.replace("/portal");
+    router.replace("/supplier");
   }
 
   const needsVerify = me && !me.email_verified;
@@ -75,7 +75,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
       <div className="min-h-screen flex flex-col">
         <header className="border-b border-border bg-surface">
           <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
-            <Link href="/portal" className="flex flex-col leading-tight">
+            <Link href="/supplier" className="flex flex-col leading-tight">
               <span className="text-sm font-semibold text-primary tracking-tight">USECTA</span>
               <span className="text-[11px] text-muted uppercase tracking-widest">
                 Tender Portal
@@ -108,10 +108,10 @@ export default function PortalShell({ children }: { children: React.ReactNode })
               </nav>
             ) : (
               <div className="flex gap-2">
-                <Link href="/portal/login" className="btn-ghost">
+                <Link href="/supplier/login" className="btn-ghost">
                   Sign in
                 </Link>
-                <Link href="/portal/register" className="btn-primary">
+                <Link href="/supplier/register" className="btn-primary">
                   Register
                 </Link>
               </div>
@@ -124,7 +124,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 py-8">
           {!ready ? (
             <div className="text-sm text-muted">Loading…</div>
-          ) : verifyBlocks && !pathname.startsWith("/portal/profile") ? (
+          ) : verifyBlocks && !pathname.startsWith("/supplier/profile") ? (
             <div className="card p-6 text-sm text-muted">
               Please verify your email address to see tenders and submit offers.
             </div>

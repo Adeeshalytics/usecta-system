@@ -36,7 +36,7 @@ function Reset() {
       {done ? (
         <>
           <p className="text-sm text-success">{done}</p>
-          <Link href="/portal/login" className="btn-primary w-full justify-center">
+          <Link href="/supplier/login" className="btn-primary w-full justify-center">
             Sign in
           </Link>
         </>

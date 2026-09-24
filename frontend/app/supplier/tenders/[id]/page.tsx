@@ -35,7 +35,7 @@ export default function PortalTender() {
     setError(null);
     try {
       const offer = await portal.createOffer(itemId);
-      router.push(`/portal/offers/${offer.id}`);
+      router.push(`/supplier/offers/${offer.id}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not start an offer");
       setCreating(null);
@@ -55,7 +55,7 @@ export default function PortalTender() {
 
   return (
     <div className="space-y-6">
-      <Link href="/portal/tenders" className="inline-flex items-center gap-2 text-sm text-muted hover:text-primary">
+      <Link href="/supplier/tenders" className="inline-flex items-center gap-2 text-sm text-muted hover:text-primary">
         <ArrowLeft size={16} /> All tenders
       </Link>
 
@@ -118,7 +118,7 @@ export default function PortalTender() {
               {i.my_offers.length > 0 && (
                 <div className="ml-7 flex flex-wrap gap-2">
                   {i.my_offers.map((o) => (
-                    <Link key={o.id} href={`/portal/offers/${o.id}`}
+                    <Link key={o.id} href={`/supplier/offers/${o.id}`}
                       className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border border-border text-xs hover:border-accent/50">
                       <OfferStatusBadge status={o.status} />
                       <span className="mono text-primary">{formatPrice(o.unit_price, o.currency)}</span>

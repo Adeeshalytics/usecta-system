@@ -24,7 +24,7 @@ export default function PortalLogin() {
         setError("This sign-in is for suppliers. USECTA staff use the staff login.");
         return;
       }
-      router.push("/portal/tenders");
+      router.push("/supplier/tenders");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign-in failed");
     } finally {
@@ -63,10 +63,10 @@ export default function PortalLogin() {
         </button>
       </form>
       <div className="flex justify-between text-sm">
-        <Link href="/portal/forgot-password" className="text-accent hover:underline">
+        <Link href="/supplier/forgot-password" className="text-accent hover:underline">
           Forgot password?
         </Link>
-        <Link href="/portal/register" className="text-accent hover:underline">
+        <Link href="/supplier/register" className="text-accent hover:underline">
           Register your company
         </Link>
       </div>

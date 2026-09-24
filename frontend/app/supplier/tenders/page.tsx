@@ -57,7 +57,7 @@ export default function PortalTenders() {
 
 function TenderCard({ t }: { t: PortalTenderSummary }) {
   return (
-    <Link href={`/portal/tenders/${t.id}`} className="card p-5 space-y-3 hover:border-accent/50 transition-colors">
+    <Link href={`/supplier/tenders/${t.id}`} className="card p-5 space-y-3 hover:border-accent/50 transition-colors">
       <div className="flex items-start justify-between gap-3">
         <h2 className="text-base font-medium text-primary">{t.title}</h2>
         <CountdownBadge date={t.deadline} />

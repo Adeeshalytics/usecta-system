@@ -14,8 +14,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [ready, setReady] = useState(false);
 
-  // The supplier portal has its own layout and sign-in (app/portal/layout.tsx).
-  const isPortal = pathname === "/portal" || pathname.startsWith("/portal/");
+  // The supplier portal has its own layout and sign-in (app/supplier/layout.tsx).
+  // Exact prefix: the staff page /supplier-portal is not part of it.
+  const isPortal = pathname === "/supplier" || pathname.startsWith("/supplier/");
   const isPublic = isPortal || PUBLIC_ROUTES.includes(pathname);
 
   useEffect(() => {

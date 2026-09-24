@@ -5,7 +5,7 @@ Web application for USECTA, a Sri Lankan pharmaceutical local agent. It has two 
 - **SPMC intelligence (USECTA staff only):** historical SPMC tender bid prices, item
   benchmarks, traders / manufacturers / local agents, bid preparation, documents,
   submissions and analytics.
-- **Supplier portal (`/portal`):** suppliers sign up, browse published tender items and
+- **Supplier portal (`/supplier`):** suppliers sign up, browse published tender items and
   submit quotations and documents (COA, quotation letter, …) item by item. USECTA staff
   review offers under **Supplier Portal** in the staff app (accept / reject / request
   changes, with a message thread per offer).
@@ -29,6 +29,12 @@ docker compose up --build
 - Postgres: localhost:5434
 - Default admin (seeded on first boot): `admin@spmc.local` / `admin123`. Change it before
   the system is reachable from the internet.
+
+## Production
+
+Deployed as one Docker Compose stack (`docker-compose.prod.yml`: PostgreSQL, backend,
+frontend, Caddy for HTTPS) on an Oracle Cloud VM at **https://portal.usecta.com**
+(suppliers: **https://portal.usecta.com/supplier**). Step-by-step: [deploy/DEPLOY.md](deploy/DEPLOY.md).
 
 ## Uploaded files
 

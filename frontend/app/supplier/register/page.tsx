@@ -43,7 +43,7 @@ export default function PortalRegister() {
         Object.entries(f).map(([k, v]) => [k, typeof v === "string" && !v.trim() ? undefined : v])
       ) as RegisterBody;
       await portal.register(body);
-      router.push("/portal/tenders");
+      router.push("/supplier/tenders");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Registration failed");
     } finally {
@@ -130,7 +130,7 @@ export default function PortalRegister() {
       </form>
       <p className="text-sm text-muted text-center">
         Already registered?{" "}
-        <Link href="/portal/login" className="text-accent hover:underline">
+        <Link href="/supplier/login" className="text-accent hover:underline">
           Sign in
         </Link>
       </p>

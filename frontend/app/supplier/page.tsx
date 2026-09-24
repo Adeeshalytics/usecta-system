@@ -60,15 +60,15 @@ export default function PortalLanding() {
         </p>
         <div className="flex justify-center gap-3 pt-2">
           {signedIn ? (
-            <Link href="/portal/tenders" className="btn-primary">
+            <Link href="/supplier/tenders" className="btn-primary">
               View open tenders
             </Link>
           ) : (
             <>
-              <Link href="/portal/register" className="btn-primary">
+              <Link href="/supplier/register" className="btn-primary">
                 Register your company
               </Link>
-              <Link href="/portal/login" className="btn-ghost">
+              <Link href="/supplier/login" className="btn-ghost">
                 Sign in
               </Link>
             </>

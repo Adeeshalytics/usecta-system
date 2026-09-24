@@ -31,7 +31,8 @@ import type {
   User,
 } from "./types";
 
-export const BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+// Empty in production (the API is served from the same domain under /api).
+export const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 const TOKEN_KEY = "spmc_access_token";
 const REFRESH_KEY = "spmc_refresh_token";
@@ -102,8 +103,9 @@ export async function request<T>(
   if (res.status === 401 && typeof window !== "undefined") {
     clearTokens();
     // Supplier-portal pages have their own sign-in page.
-    const login = window.location.pathname.startsWith("/portal")
-      ? "/portal/login"
+    const path = window.location.pathname;
+    const login = path === "/supplier" || path.startsWith("/supplier/")
+      ? "/supplier/login"
       : "/login";
     if (!window.location.pathname.startsWith(login)) {
       window.location.href = login;

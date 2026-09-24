@@ -150,7 +150,7 @@ def notify_supplier(db: Session, offer: SupplierOffer, title: str, message: str 
     """In-portal notification for every active user of the offer's supplier."""
     for u in db.query(User).filter(User.supplier_id == offer.supplier_id, User.is_active.is_(True)):
         db.add(Notification(user_id=u.id, type="portal", title=title, message=message,
-                            link=f"/portal/offers/{offer.id}"))
+                            link=f"/supplier/offers/{offer.id}"))
 
 
 def missing_fields(offer: SupplierOffer) -> list[str]:

@@ -32,7 +32,7 @@ def _offer_context(db: Session, offer: SupplierOffer) -> tuple[str, str]:
 
 
 def send_verification_email(user: User, raw_token: str) -> bool:
-    link = _link(f"/portal/verify-email?token={raw_token}")
+    link = _link(f"/supplier/verify-email?token={raw_token}")
     return send_email(
         user.email,
         "Verify your email for the USECTA Tender Portal",
@@ -42,7 +42,7 @@ def send_verification_email(user: User, raw_token: str) -> bool:
 
 
 def send_password_reset_email(user: User, raw_token: str) -> bool:
-    link = _link(f"/portal/reset-password?token={raw_token}")
+    link = _link(f"/supplier/reset-password?token={raw_token}")
     return send_email(
         user.email,
         "Reset your USECTA Tender Portal password",
@@ -67,7 +67,7 @@ def send_quote_status_email(db: Session, offer: SupplierOffer) -> bool:
         _supplier_emails(db, offer.supplier_id),
         f"[{tender}] Your offer for {item}: {offer.status.replace('_', ' ')}",
         f"Your offer for {item} ({tender}) {_STATUS_TEXT.get(offer.status, offer.status)}{note}\n\n"
-        f"View it here: {_link(f'/portal/offers/{offer.id}')}" + SIGNATURE,
+        f"View it here: {_link(f'/supplier/offers/{offer.id}')}" + SIGNATURE,
     )
 
 

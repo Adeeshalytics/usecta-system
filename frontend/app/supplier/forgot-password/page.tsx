@@ -46,7 +46,7 @@ export default function ForgotPassword() {
           </button>
         </form>
       )}
-      <Link href="/portal/login" className="text-sm text-accent hover:underline block text-center">
+      <Link href="/supplier/login" className="text-sm text-accent hover:underline block text-center">
         Back to sign in
       </Link>
     </AuthCard>

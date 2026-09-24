@@ -32,7 +32,7 @@ function Verify() {
       {state === "ok" && (
         <>
           <p className="text-sm text-success">Your email address is verified. Thank you.</p>
-          <Link href="/portal/tenders" className="btn-primary w-full justify-center">
+          <Link href="/supplier/tenders" className="btn-primary w-full justify-center">
             Continue to tenders
           </Link>
         </>
@@ -43,7 +43,7 @@ function Verify() {
           <p className="text-sm text-muted">
             Sign in and use &ldquo;Resend link&rdquo; at the top of the page to get a new one.
           </p>
-          <Link href="/portal/login" className="btn-ghost w-full justify-center">
+          <Link href="/supplier/login" className="btn-ghost w-full justify-center">
             Sign in
           </Link>
         </>

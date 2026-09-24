@@ -34,7 +34,7 @@ export default function MyOffers() {
       {rows.length === 0 && (
         <div className="card p-8 text-center text-sm text-muted">
           You have no offers yet.{" "}
-          <Link href="/portal/tenders" className="text-accent hover:underline">Browse open tenders</Link>
+          <Link href="/supplier/tenders" className="text-accent hover:underline">Browse open tenders</Link>
         </div>
       )}
       {GROUPS.map((g) => {
@@ -47,7 +47,7 @@ export default function MyOffers() {
             </h2>
             <div className="card divide-y divide-border">
               {list.map((o) => (
-                <Link key={o.id} href={`/portal/offers/${o.id}`}
+                <Link key={o.id} href={`/supplier/offers/${o.id}`}
                   className="flex flex-wrap items-center gap-3 px-4 py-3 hover:bg-border/20">
                   <div className="flex-1 min-w-[220px]">
                     <div className="text-sm text-primary">

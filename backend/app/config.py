@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     FRONTEND_ORIGIN: str = "http://localhost:3000"
 
     UPLOAD_DIR: str = "uploads"
+    # Interactive API docs (/docs). Off in production.
+    ENABLE_API_DOCS: bool = True
     MAX_UPLOAD_MB: int = 20
 
     # Local-agent name prefix identifying our own bids in historical data.
