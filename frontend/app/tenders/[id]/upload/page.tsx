@@ -74,7 +74,7 @@ export default function UploadHistoricalPage() {
           Upload Historical Prices
         </h1>
         <p className="text-sm text-muted">
-          Import a past-tender Excel sheet of competitor prices.
+          Import a past-tender Excel sheet of local agent prices.
         </p>
       </div>
 

@@ -9,7 +9,7 @@ from app.routers import (
     analytics,
     auth,
     calendar,
-    competitors,
+    companies,
     documents,
     exchange,
     exports,
@@ -46,7 +46,7 @@ app.include_router(traders.router)
 app.include_router(exchange.router)
 app.include_router(analytics.router)
 app.include_router(manufacturers.router)
-app.include_router(competitors.router)
+app.include_router(companies.router)
 app.include_router(documents.router)
 app.include_router(calendar.router)
 app.include_router(submissions.router)

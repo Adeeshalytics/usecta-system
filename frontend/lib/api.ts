@@ -1,0 +1,417 @@
+import type {
+  AnalyticsOverview,
+  AppNotification,
+  BidBond,
+  CompanyDetail,
+  CompanyRow,
+  CompanyType,
+  CompetitorMatrix,
+  ComparisonResponse,
+  DeadlineEvent,
+  DocumentGrid,
+  ExchangeRate,
+  ImportResponse,
+  Item,
+  ItemAlias,
+  ItemDetail,
+  ItemDocument,
+  Manufacturer,
+  NotificationPrefs,
+  OutcomeSummary,
+  ParseResponse,
+  PriceHistoryRow,
+  PriceTrends,
+  Submission,
+  SubmissionItem,
+  Tender,
+  TenderDetail,
+  TenderItem,
+  Trader,
+  User,
+} from "./types";
+
+const BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+const TOKEN_KEY = "spmc_access_token";
+const REFRESH_KEY = "spmc_refresh_token";
+
+export function getToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setTokens(access: string, refresh: string) {
+  localStorage.setItem(TOKEN_KEY, access);
+  localStorage.setItem(REFRESH_KEY, refresh);
+}
+
+export function clearTokens() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(REFRESH_KEY);
+}
+
+class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function request<T>(
+  path: string,
+  options: RequestInit = {}
+): Promise<T> {
+  const headers: Record<string, string> = {
+    ...(options.headers as Record<string, string>),
+  };
+  const token = getToken();
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+  if (options.body && !(options.body instanceof FormData)) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  const res = await fetch(`${BASE}${path}`, { ...options, headers });
+
+  if (res.status === 401 && typeof window !== "undefined") {
+    clearTokens();
+    if (!window.location.pathname.startsWith("/login")) {
+      window.location.href = "/login";
+    }
+  }
+
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      const body = await res.json();
+      detail = body.detail || detail;
+    } catch {
+      /* ignore */
+    }
+    throw new ApiError(res.status, detail);
+  }
+
+  if (res.status === 204) return undefined as T;
+  return res.json() as Promise<T>;
+}
+
+export const api = {
+  // ---- auth ----
+  async login(email: string, password: string) {
+    const form = new URLSearchParams();
+    form.set("username", email);
+    form.set("password", password);
+    const res = await fetch(`${BASE}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: form.toString(),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new ApiError(res.status, body.detail || "Login failed");
+    }
+    const data = (await res.json()) as {
+      access_token: string;
+      refresh_token: string;
+    };
+    setTokens(data.access_token, data.refresh_token);
+    return data;
+  },
+  me: () => request<User>("/api/auth/me"),
+
+  // ---- tenders ----
+  listTenders: (status?: string) =>
+    request<Tender[]>(`/api/tenders${status ? `?status=${status}` : ""}`),
+  getTender: (id: string) => request<TenderDetail>(`/api/tenders/${id}`),
+  createTender: (body: Partial<Tender>) =>
+    request<Tender>("/api/tenders", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  updateTender: (id: string, body: Partial<Tender>) =>
+    request<Tender>(`/api/tenders/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  deleteTender: (id: string) =>
+    request<void>(`/api/tenders/${id}`, { method: "DELETE" }),
+  addBidBond: (tenderId: string, body: Partial<BidBond>) =>
+    request<BidBond>(`/api/tenders/${tenderId}/bid-bonds`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  // ---- items ----
+  listItems: (params?: { q?: string; category?: string; standard?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.q) qs.set("q", params.q);
+    if (params?.category) qs.set("category", params.category);
+    if (params?.standard) qs.set("standard", params.standard);
+    const s = qs.toString();
+    return request<Item[]>(`/api/items${s ? `?${s}` : ""}`);
+  },
+  getItem: (id: string) => request<ItemDetail>(`/api/items/${id}`),
+  createItem: (body: Partial<Item>) =>
+    request<Item>("/api/items", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  updateItem: (id: string, body: Partial<Item>) =>
+    request<Item>(`/api/items/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  deleteItem: (id: string) =>
+    request<void>(`/api/items/${id}`, { method: "DELETE" }),
+  addAlias: (itemId: string, alias: string, source?: string) =>
+    request<ItemAlias>(`/api/items/${itemId}/aliases`, {
+      method: "POST",
+      body: JSON.stringify({ alias, source }),
+    }),
+  deleteAlias: (itemId: string, aliasId: string) =>
+    request<void>(`/api/items/${itemId}/aliases/${aliasId}`, {
+      method: "DELETE",
+    }),
+  priceHistory: (itemId: string) =>
+    request<PriceHistoryRow[]>(`/api/items/${itemId}/price-history`),
+
+  // ---- traders ----
+  listTraders: (q?: string) =>
+    request<Trader[]>(`/api/traders${q ? `?q=${encodeURIComponent(q)}` : ""}`),
+  createTrader: (body: Partial<Trader>) =>
+    request<Trader>("/api/traders", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  // ---- manufacturers ----
+  listManufacturers: (params?: { q?: string; gmp_status?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.q) qs.set("q", params.q);
+    if (params?.gmp_status) qs.set("gmp_status", params.gmp_status);
+    const s = qs.toString();
+    return request<Manufacturer[]>(`/api/manufacturers${s ? `?${s}` : ""}`);
+  },
+  createManufacturer: (body: Partial<Manufacturer>) =>
+    request<Manufacturer>("/api/manufacturers", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  updateManufacturer: (id: string, body: Partial<Manufacturer>) =>
+    request<Manufacturer>(`/api/manufacturers/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+
+  // ---- companies (traders / manufacturers / local agents) ----
+  listCompanies: (params?: { type?: CompanyType; q?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.type) qs.set("type", params.type);
+    if (params?.q) qs.set("q", params.q);
+    const s = qs.toString();
+    return request<CompanyRow[]>(`/api/companies${s ? `?${s}` : ""}`);
+  },
+  getCompany: (type: CompanyType, id: string) =>
+    request<CompanyDetail>(`/api/companies/${type}/${id}`),
+
+  // ---- documents ----
+  documentGrid: (tenderId: string) =>
+    request<DocumentGrid>(`/api/tenders/${tenderId}/documents`),
+  upsertDocument: (body: {
+    tender_item_id: string;
+    document_type: string;
+    status?: string;
+    expiry_date?: string | null;
+    trader_id?: string | null;
+    notes?: string | null;
+  }) =>
+    request<ItemDocument>("/api/documents/upsert", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  bulkDocStatus: (
+    tenderId: string,
+    body: { document_type: string; status: string; tender_item_ids?: string[] }
+  ) =>
+    request<ItemDocument[]>(`/api/tenders/${tenderId}/documents/bulk`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  uploadDocFile: (docId: string, file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return request<ItemDocument>(`/api/documents/${docId}/upload`, {
+      method: "POST",
+      body: fd,
+    });
+  },
+
+  // ---- calendar ----
+  deadlines: () => request<DeadlineEvent[]>("/api/calendar/deadlines"),
+
+  // ---- exchange rates ----
+  listRates: () => request<ExchangeRate[]>("/api/exchange-rates"),
+  latestRates: () => request<ExchangeRate[]>("/api/exchange-rates/latest"),
+  addRate: (body: {
+    from_currency: string;
+    to_currency?: string;
+    rate: number;
+    rate_date: string;
+  }) =>
+    request<ExchangeRate>("/api/exchange-rates", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  // ---- historical upload ----
+  parseHistorical: (tenderId: string, file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return request<ParseResponse>(`/api/tenders/${tenderId}/historical/parse`, {
+      method: "POST",
+      body: fd,
+    });
+  },
+  importHistorical: (
+    tenderId: string,
+    body: {
+      mapping: Record<string, string>;
+      rows: Record<string, unknown>[];
+      default_currency?: string;
+      match_threshold?: number;
+    }
+  ) =>
+    request<ImportResponse>(`/api/tenders/${tenderId}/historical/import`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  // ---- workspace ----
+  listTenderItems: (tenderId: string) =>
+    request<TenderItem[]>(`/api/tenders/${tenderId}/items`),
+  addTenderItem: (
+    tenderId: string,
+    body: {
+      item_name: string;
+      quantity?: number | null;
+      unit?: string | null;
+      standard?: string | null;
+      item_number?: number | null;
+    }
+  ) =>
+    request<TenderItem>(`/api/tenders/${tenderId}/items`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  deleteTenderItem: (tenderId: string, itemId: string) =>
+    request<void>(`/api/tenders/${tenderId}/items/${itemId}`, {
+      method: "DELETE",
+    }),
+  uploadItems: (tenderId: string, file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return request<{ added: number; matched: number; unmatched: number }>(
+      `/api/tenders/${tenderId}/upload-items`,
+      { method: "POST", body: fd }
+    );
+  },
+  comparison: (tenderId: string) =>
+    request<ComparisonResponse>(`/api/workspace/${tenderId}/comparison`),
+  addQuote: (
+    tenderId: string,
+    body: {
+      tender_item_id: string;
+      trader_id?: string | null;
+      unit_price: number;
+      currency: string;
+      quote_date?: string | null;
+      your_margin_pct?: number | null;
+      freight_estimate_lkr?: number | null;
+      customs_duty_pct?: number | null;
+    }
+  ) =>
+    request(`/api/workspace/${tenderId}/quotes`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  selectQuote: (tenderId: string, quoteId: string) =>
+    request(`/api/workspace/${tenderId}/quotes/${quoteId}/select`, {
+      method: "PATCH",
+    }),
+
+  // ---- notifications ----
+  listNotifications: () => request<AppNotification[]>("/api/notifications"),
+  unreadCount: () =>
+    request<{ unread: number }>("/api/notifications/unread-count"),
+  markNotificationRead: (id: string) =>
+    request<AppNotification>(`/api/notifications/${id}/read`, {
+      method: "PATCH",
+    }),
+  markAllRead: () => request(`/api/notifications/read-all`, { method: "POST" }),
+  getNotificationPrefs: () =>
+    request<NotificationPrefs>("/api/notifications/preferences"),
+  updateNotificationPrefs: (body: Partial<NotificationPrefs>) =>
+    request<NotificationPrefs>("/api/notifications/preferences", {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+
+  // ---- submissions ----
+  listSubmissions: (tenderId: string) =>
+    request<Submission[]>(`/api/tenders/${tenderId}/submissions`),
+  createSubmission: (
+    tenderId: string,
+    body: { submitted_by?: string; notes?: string }
+  ) =>
+    request<Submission>(`/api/tenders/${tenderId}/submissions`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  recordOutcome: (
+    itemId: string,
+    body: {
+      outcome: string;
+      awarded_price_lkr?: number | null;
+      awarded_agent_name?: string | null;
+      notes?: string | null;
+    }
+  ) =>
+    request<SubmissionItem>(`/api/submissions/items/${itemId}/outcome`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  outcomesSummary: (tenderId: string) =>
+    request<OutcomeSummary>(`/api/tenders/${tenderId}/outcomes-summary`),
+
+  // ---- analytics ----
+  competitorMatrix: () =>
+    request<CompetitorMatrix>("/api/analytics/competitor-matrix"),
+  winLoss: () => request<OutcomeSummary>("/api/analytics/win-loss"),
+  analyticsOverview: () =>
+    request<AnalyticsOverview>("/api/analytics/overview"),
+  priceTrends: (minTenders = 2) =>
+    request<PriceTrends>(`/api/analytics/price-trends?min_tenders=${minTenders}`),
+
+  // ---- exports (auth-aware blob download) ----
+  async downloadExport(
+    tenderId: string,
+    kind: "bid-schedule" | "bond-register" | "compliance-checklist"
+  ) {
+    const res = await fetch(
+      `${BASE}/api/tenders/${tenderId}/exports/${kind}.xlsx`,
+      { headers: { Authorization: `Bearer ${getToken() ?? ""}` } }
+    );
+    if (!res.ok) throw new ApiError(res.status, "Export failed");
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${kind}_${tenderId}.xlsx`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
+};
+
+export { ApiError };

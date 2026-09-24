@@ -18,6 +18,9 @@ class Settings(BaseSettings):
 
     UPLOAD_DIR: str = "uploads"
 
+    # Local-agent name prefix identifying our own bids in historical data.
+    OWN_AGENT_NAME: str = "USECTA"
+
     # Phase 4 — email (unused in Phase 1)
     SMTP_HOST: str = ""
     SMTP_PORT: int = 587

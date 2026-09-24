@@ -76,7 +76,7 @@ export default function AnalyticsPage() {
       <div>
         <h1 className="text-lg font-semibold text-primary">Analytics</h1>
         <p className="text-sm text-muted">
-          Price benchmarks, competitor activity, and bid outcomes.
+          Price benchmarks, local agent activity, and bid outcomes.
         </p>
       </div>
 
@@ -145,7 +145,7 @@ export default function AnalyticsPage() {
 
         <div className="card p-5">
           <h2 className="text-sm font-medium text-primary mb-1">
-            Competitor matrix
+            Local agent matrix
           </h2>
           <p className="text-[11px] text-muted mb-3">
             Bids per agent × category. Green count = times they held the lowest
@@ -153,7 +153,7 @@ export default function AnalyticsPage() {
           </p>
           {!matrix || matrix.agents.length === 0 ? (
             <p className="text-sm text-muted">
-              No competitor data yet. Upload historical tender sheets.
+              No local agent data yet. Upload historical tender sheets.
             </p>
           ) : (
             <div className="overflow-x-auto">

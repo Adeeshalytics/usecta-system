@@ -40,7 +40,7 @@ export default function NewManufacturerPage() {
         website: form.website || null,
         notes: form.notes || null,
       });
-      router.push("/manufacturers");
+      router.push("/companies?type=manufacturer");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create");
       setSaving(false);
@@ -50,7 +50,7 @@ export default function NewManufacturerPage() {
   return (
     <div className="max-w-2xl space-y-5">
       <Link
-        href="/manufacturers"
+        href="/companies?type=manufacturer"
         className="inline-flex items-center gap-2 text-sm text-muted hover:text-primary"
       >
         <ArrowLeft size={16} /> Back to manufacturers
@@ -136,7 +136,7 @@ export default function NewManufacturerPage() {
           <button className="btn-primary" disabled={saving}>
             {saving ? "Creating…" : "Create"}
           </button>
-          <Link href="/manufacturers" className="btn-ghost">
+          <Link href="/companies?type=manufacturer" className="btn-ghost">
             Cancel
           </Link>
         </div>

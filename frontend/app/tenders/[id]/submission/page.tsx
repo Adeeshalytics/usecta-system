@@ -62,7 +62,7 @@ export default function SubmissionPage() {
           </h1>
           <p className="text-sm text-muted">
             Record your submission, then log the award outcome per item. Losses
-            with an awarded competitor feed back into the price history.
+            with an awarded local agent feed back into the price history.
           </p>
         </div>
         <button className="btn-primary" onClick={createSubmission} disabled={creating}>

@@ -6,21 +6,27 @@ import {
   LayoutDashboard,
   FileText,
   Package,
-  Truck,
-  Factory,
-  Users,
+  Building2,
   BarChart3,
   Settings,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const NAV = [
+const NAV: {
+  href: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  also?: string[]; // extra path prefixes that highlight this entry
+}[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/tenders", label: "Tenders", icon: FileText },
   { href: "/items", label: "Item Master", icon: Package },
-  { href: "/traders", label: "Traders", icon: Truck },
-  { href: "/manufacturers", label: "Manufacturers", icon: Factory },
-  { href: "/competitors", label: "Competitors", icon: Users },
+  {
+    href: "/companies",
+    label: "Companies",
+    icon: Building2,
+    also: ["/traders", "/manufacturers"],
+  },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
@@ -41,9 +47,10 @@ export default function Sidebar() {
         </div>
       </div>
       <nav className="flex-1 py-3 px-2 space-y-0.5 overflow-y-auto">
-        {NAV.map(({ href, label, icon: Icon }) => {
-          const active =
-            pathname === href || pathname.startsWith(href + "/");
+        {NAV.map(({ href, label, icon: Icon, also = [] }) => {
+          const active = [href, ...also].some(
+            (p) => pathname === p || pathname.startsWith(p + "/")
+          );
           return (
             <Link
               key={href}

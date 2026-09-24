@@ -38,7 +38,7 @@ export default function NewTraderPage() {
         country: form.country || null,
         notes: form.notes || null,
       });
-      router.push("/traders");
+      router.push("/companies?type=trader");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create trader");
       setSaving(false);
@@ -48,7 +48,7 @@ export default function NewTraderPage() {
   return (
     <div className="max-w-2xl space-y-5">
       <Link
-        href="/traders"
+        href="/companies?type=trader"
         className="inline-flex items-center gap-2 text-sm text-muted hover:text-primary"
       >
         <ArrowLeft size={16} /> Back to traders
@@ -124,7 +124,7 @@ export default function NewTraderPage() {
           <button className="btn-primary" disabled={saving}>
             {saving ? "Creating…" : "Create Trader"}
           </button>
-          <Link href="/traders" className="btn-ghost">
+          <Link href="/companies?type=trader" className="btn-ghost">
             Cancel
           </Link>
         </div>
