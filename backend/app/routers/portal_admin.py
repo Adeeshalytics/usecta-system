@@ -110,7 +110,7 @@ def _tender_portal(db: Session, t: Tender) -> AdminTenderPortal:
             best_price_lkr=min(prices) if prices else None,
         ))
     return AdminTenderPortal(
-        id=t.id, reference=t.reference, closing_date=t.closing_date,
+        id=t.id, reference=t.reference, status=t.status, closing_date=t.closing_date,
         published_to_portal=t.published_to_portal, portal_title=t.portal_title,
         portal_intro=t.portal_intro, portal_deadline=t.portal_deadline, items=items,
         requirements=[RequirementOut.model_validate(r) for r in svc.requirements(db, t.id)],
@@ -125,6 +125,8 @@ def get_tender_portal(tender_id: UUID, db: Session = Depends(get_db)):
 @router.patch("/tenders/{tender_id}", response_model=AdminTenderPortal)
 def update_tender_portal(tender_id: UUID, body: PortalTenderSettings, db: Session = Depends(get_db)):
     t = _tender(db, tender_id)
+    if body.published_to_portal and not t.published_to_portal and t.status != "active":
+        raise HTTPException(status_code=422, detail=f"This tender is {t.status}; only active tenders can be published")
     for k, v in body.model_dump(exclude_unset=True).items():
         setattr(t, k, v)
     if t.published_to_portal:

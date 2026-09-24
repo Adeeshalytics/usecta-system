@@ -291,6 +291,7 @@ class AdminItemRow(BaseModel):
 class AdminTenderPortal(BaseModel):
     id: UUID
     reference: str
+    status: str | None
     closing_date: LocalTime | None
     published_to_portal: bool
     portal_title: str | None

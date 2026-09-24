@@ -33,7 +33,12 @@ def tender_title(t: Tender) -> str:
 
 
 def tender_is_open(t: Tender) -> bool:
-    return bool(t.published_to_portal) and (t.portal_deadline is None or now_local() <= t.portal_deadline)
+    """Open for new offers: published, still active, and before the portal deadline."""
+    return (
+        bool(t.published_to_portal)
+        and t.status == "active"
+        and (t.portal_deadline is None or now_local() <= t.portal_deadline)
+    )
 
 
 def current_documents(db: Session, offer_id) -> list[OfferDocument]:

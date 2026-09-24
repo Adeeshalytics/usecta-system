@@ -63,9 +63,12 @@ export default function TenderDetailPage() {
           <Link href={`/tenders/${id}/submission`} className="btn-ghost">
             Submission
           </Link>
-          <Link href={`/tenders/${id}/portal`} className="btn-ghost">
-            Supplier Portal
-          </Link>
+          {/* Only active tenders can be sent to suppliers. */}
+          {(tender.status === "active" || tender.published_to_portal) && (
+            <Link href={`/tenders/${id}/portal`} className="btn-ghost">
+              Supplier Portal
+            </Link>
+          )}
           <Link href={`/tenders/${id}/workspace`} className="btn-primary">
             Open Workspace
           </Link>

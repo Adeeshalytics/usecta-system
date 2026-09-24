@@ -100,6 +100,16 @@ def test_unpublished_tender_is_invisible(env):
     assert client.post(f"/api/portal/items/{env['items'][0]}/offers", headers=h(env["a"])).status_code == 404
 
 
+def test_closed_tender_cannot_be_published(env):
+    staff = h(env["staff"])
+    closed = client.get("/api/tenders?status=closed", headers=staff).json()
+    assert closed  # the real SPMC tenders are closed
+    r = client.patch(f"/api/portal-admin/tenders/{closed[0]['id']}", headers=staff, json={
+        "published_to_portal": True, "portal_title": "x", "portal_deadline": now_local().isoformat()})
+    assert r.status_code == 422 and "only active tenders" in r.json()["detail"]
+    assert client.get(f"/api/tenders/{closed[0]['id']}", headers=staff).json()["published_to_portal"] is False
+
+
 def test_publish_requires_title_and_deadline(env):
     url = f"/api/portal-admin/tenders/{env['tender']}"
     assert client.patch(url, headers=h(env["staff"]), json={"published_to_portal": True}).status_code == 422

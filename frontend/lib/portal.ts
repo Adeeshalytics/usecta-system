@@ -209,6 +209,7 @@ export interface AdminItemRow {
 export interface AdminTenderPortal {
   id: string;
   reference: string;
+  status: string | null;
   closing_date: string | null;
   published_to_portal: boolean;
   portal_title: string | null;

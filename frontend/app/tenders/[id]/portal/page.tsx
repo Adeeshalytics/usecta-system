@@ -112,8 +112,10 @@ export default function TenderPortalSettings() {
           <button className="btn-ghost" disabled={busy} onClick={() => save()}>Save</button>
           {t.published_to_portal ? (
             <button className="btn-ghost text-danger" disabled={busy} onClick={() => save(false)}>Unpublish</button>
-          ) : (
+          ) : t.status === "active" ? (
             <button className="btn-primary" disabled={busy} onClick={() => save(true)}>Publish to suppliers</button>
+          ) : (
+            <span className="text-sm text-muted">This tender is {t.status}, so it can&apos;t be published.</span>
           )}
           <Link href={`/supplier-portal?status=&tender=${id}`} className="text-sm text-accent hover:underline inline-flex items-center gap-1">
             {totalOffers} offer{totalOffers === 1 ? "" : "s"} received <ExternalLink size={13} />
