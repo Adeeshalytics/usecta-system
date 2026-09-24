@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { api } from "@/lib/api";
+import { STAFF_ROLES, api, clearTokens, getTokenRole } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("admin@spmc.local");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -17,6 +17,11 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await api.login(email, password);
+      if (!STAFF_ROLES.includes(getTokenRole() ?? "")) {
+        clearTokens();
+        setError("This login is for USECTA staff. Suppliers sign in on the supplier portal.");
+        return;
+      }
       router.push("/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed");
@@ -29,9 +34,9 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-bg px-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <h1 className="text-xl font-semibold text-primary">SPMC Tender</h1>
+          <h1 className="text-xl font-semibold text-primary">USECTA</h1>
           <p className="text-xs text-muted uppercase tracking-widest mt-1">
-            Intelligence System
+            Procurement System
           </p>
         </div>
         <form onSubmit={submit} className="card p-6 space-y-4">
@@ -62,9 +67,6 @@ export default function LoginPage() {
             {loading ? "Signing in…" : "Sign in"}
           </button>
         </form>
-        <p className="text-[11px] text-muted text-center mt-4">
-          Default: admin@spmc.local / admin123
-        </p>
       </div>
     </div>
   );

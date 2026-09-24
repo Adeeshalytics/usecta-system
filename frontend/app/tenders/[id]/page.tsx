@@ -41,7 +41,7 @@ export default function TenderDetailPage() {
         <ArrowLeft size={16} /> Back to tenders
       </Link>
 
-      <div className="flex items-start justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-xl font-semibold text-primary mono">
@@ -53,7 +53,7 @@ export default function TenderDetailPage() {
             {tender.title ?? "Untitled tender"} · {tender.authority}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Link href={`/tenders/${id}/upload`} className="btn-ghost">
             Upload Historical
           </Link>
@@ -62,6 +62,9 @@ export default function TenderDetailPage() {
           </Link>
           <Link href={`/tenders/${id}/submission`} className="btn-ghost">
             Submission
+          </Link>
+          <Link href={`/tenders/${id}/portal`} className="btn-ghost">
+            Supplier Portal
           </Link>
           <Link href={`/tenders/${id}/workspace`} className="btn-primary">
             Open Workspace

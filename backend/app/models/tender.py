@@ -1,4 +1,5 @@
 from sqlalchemy import (
+    Boolean,
     Column,
     Date,
     DateTime,
@@ -26,6 +27,11 @@ class Tender(Base):
     submission_address = Column(Text)
     status = Column(String(20), default="active")  # active/closed/awarded/cancelled
     notes = Column(Text)
+    # Supplier portal: suppliers see these instead of the SPMC reference/dates.
+    published_to_portal = Column(Boolean, default=False, nullable=False)
+    portal_title = Column(String(300))
+    portal_intro = Column(Text)
+    portal_deadline = Column(DateTime)
     created_at = created_at()
     updated_at = updated_at()
 

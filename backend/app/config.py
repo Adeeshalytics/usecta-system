@@ -17,15 +17,25 @@ class Settings(BaseSettings):
     FRONTEND_ORIGIN: str = "http://localhost:3000"
 
     UPLOAD_DIR: str = "uploads"
+    MAX_UPLOAD_MB: int = 20
 
     # Local-agent name prefix identifying our own bids in historical data.
     OWN_AGENT_NAME: str = "USECTA"
 
-    # Phase 4 — email (unused in Phase 1)
-    SMTP_HOST: str = ""
-    SMTP_PORT: int = 587
-    SMTP_USER: str = ""
-    SMTP_PASS: str = ""
+    # Email. "console" logs emails instead of sending them; "resend" delivers via
+    # the Resend API. RESEND_API_KEY belongs in the server environment only.
+    EMAIL_BACKEND: str = "console"
+    RESEND_API_KEY: str = ""
+    EMAIL_FROM: str = "USECTA Tender Portal <noreply@usecta.com>"
+    # Comma-separated USECTA addresses that receive portal notifications.
+    STAFF_NOTIFY_EMAILS: str = ""
+
+    # Supplier portal
+    PORTAL_BASE_URL: str = "http://localhost:3001"  # used to build links in emails
+    # Keep False until email delivery is live, so suppliers aren't locked out.
+    REQUIRE_EMAIL_VERIFICATION: bool = False
+    # Business timezone (Sri Lanka, UTC+05:30) for portal deadlines.
+    APP_UTC_OFFSET_MINUTES: int = 330
     EXCHANGE_RATE_API_KEY: str = ""
 
 

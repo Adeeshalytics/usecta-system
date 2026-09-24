@@ -6,8 +6,9 @@ import Link from "next/link";
 import { ArrowLeft, Plus, X } from "lucide-react";
 import { api } from "@/lib/api";
 import type { ItemDetail, PriceHistoryRow } from "@/lib/types";
-import { formatDate, formatMoney } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
 import { useCurrency } from "@/lib/currency";
+import QuotedPrice from "@/components/shared/QuotedPrice";
 import PriceTrendChart from "@/components/charts/PriceTrendChart";
 
 export default function ItemDetailPage() {
@@ -146,7 +147,11 @@ export default function ItemDetailPage() {
                       )}
                     </td>
                     <td className="px-5 py-3 mono text-muted">
-                      {formatMoney(r.unit_price, r.currency ?? "")}
+                      <QuotedPrice
+                        price={r.unit_price}
+                        ttPrice={r.tt_unit_price}
+                        currency={r.currency}
+                      />
                     </td>
                     <td className="px-5 py-3 text-primary">
                       {r.local_agent ?? "—"}

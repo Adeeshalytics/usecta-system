@@ -53,8 +53,7 @@ function CompaniesList() {
         <div>
           <h1 className="text-lg font-semibold text-primary">Companies</h1>
           <p className="text-sm text-muted">
-            Traders, manufacturers and local agents seen across tenders and
-            quotes.
+            Traders, manufacturers and local agents seen across tenders.
           </p>
         </div>
         <div className="flex gap-2">
@@ -118,7 +117,6 @@ function CompaniesList() {
                 <th className="px-5 py-2.5 font-medium">Country</th>
                 <th className="px-5 py-2.5 font-medium">Tender bids</th>
                 <th className="px-5 py-2.5 font-medium">Times lowest</th>
-                <th className="px-5 py-2.5 font-medium">Quotes to USECTA</th>
               </tr>
             </thead>
             <tbody>
@@ -142,9 +140,6 @@ function CompaniesList() {
                   <td className="px-5 py-3 mono text-primary">{c.bid_count}</td>
                   <td className="px-5 py-3 mono text-success">
                     {c.lowest_count}
-                  </td>
-                  <td className="px-5 py-3 mono text-muted">
-                    {c.type === "trader" ? c.quote_count : "—"}
                   </td>
                 </tr>
               ))}

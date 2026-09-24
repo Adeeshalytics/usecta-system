@@ -34,7 +34,8 @@ class CompanyHistoryRow(BaseModel):
     item_name: str
     quantity: float | None
     unit: str | None
-    unit_price: float | None
+    unit_price: float | None  # L/C price
+    tt_unit_price: float | None = None
     currency: str | None
     unit_price_lkr: float | None
     is_lowest_in_tender: bool

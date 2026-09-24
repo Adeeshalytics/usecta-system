@@ -1,14 +1,22 @@
-# SPMC Tender Intelligence System
+# USECTA Procurement System
 
-Full-stack web application for a Sri Lankan pharmaceutical local agent to track historical
-SPMC tender prices, benchmark incoming supplier quotes, manage supplier/manufacturer
-relationships, and track bid preparation.
+Web application for USECTA, a Sri Lankan pharmaceutical local agent. It has two parts:
+
+- **SPMC intelligence (USECTA staff only):** historical SPMC tender bid prices, item
+  benchmarks, traders / manufacturers / local agents, bid preparation, documents,
+  submissions and analytics.
+- **Supplier portal (`/portal`):** suppliers sign up, browse published tender items and
+  submit quotations and documents (COA, quotation letter, …) item by item. USECTA staff
+  review offers under **Supplier Portal** in the staff app (accept / reject / request
+  changes, with a message thread per offer).
 
 ## Stack
 
 - **Backend:** FastAPI (Python) + SQLAlchemy + Alembic + PostgreSQL
 - **Frontend:** Next.js 14 (App Router) + Tailwind CSS
-- **Auth:** JWT (email/password, multi-user)
+- **Auth:** JWT (email/password). Roles: `admin`, `analyst`, `viewer` (USECTA staff) and
+  `supplier` (portal). Every API route outside `/api/auth` requires a staff role; the
+  guard is applied centrally in `app/main.py`.
 
 ## Quick start (Docker)
 
@@ -16,9 +24,34 @@ relationships, and track bid preparation.
 docker compose up --build
 ```
 
-- Frontend: http://localhost:3000
+- Frontend: http://localhost:3001
 - Backend API + docs: http://localhost:8000/docs
-- Default admin (seeded on first boot): `admin@spmc.local` / `admin123`
+- Postgres: localhost:5434
+- Default admin (seeded on first boot): `admin@spmc.local` / `admin123`. Change it before
+  the system is reachable from the internet.
+
+## Uploaded files
+
+Uploads (PDF, JPG, PNG; max `MAX_UPLOAD_MB`, default 20 MB) are validated by content,
+stored under random names in the `uploads` Docker volume, and are **never served
+publicly**. They are only returned through authenticated download endpoints after an
+access check (`app/services/storage.py`).
+
+## Email
+
+All emails go through `app/services/email_service.py`; business code calls named helpers
+in `app/services/portal_emails.py` (`send_verification_email`, `send_password_reset_email`,
+`send_quote_status_email`, …). `EMAIL_BACKEND=console` (default) writes emails to the
+backend log instead of sending them; `EMAIL_BACKEND=resend` + `RESEND_API_KEY` sends via
+Resend from `EMAIL_FROM` (`USECTA Tender Portal <noreply@usecta.com>`). Keep the API key in
+the server environment only.
+
+Until email delivery is live, `REQUIRE_EMAIL_VERIFICATION=false` lets suppliers use the
+portal without verifying; staff can also mark a supplier's email verified by hand.
+
+Send a test email with `python -m app.services.email_service you@example.com` (inside the
+backend container: `docker compose exec backend python -m app.services.email_service ...`).
+Tests always use the console backend, whatever `backend/.env` says.
 
 ## Local development (without Docker)
 
@@ -28,11 +61,18 @@ docker compose up --build
 cd backend
 python -m venv .venv
 source .venv/Scripts/activate   # Windows Git Bash
-pip install -r requirements.txt
+pip install -r requirements.txt -r requirements-dev.txt
 # Point DATABASE_URL at a running Postgres, then:
 alembic upgrade head
 python -m app.seed          # seed admin user
 uvicorn app.main:app --reload
+```
+
+Tests (access control, upload validation, full portal workflow) run against the database
+in `DATABASE_URL`; they create and remove their own throwaway data:
+
+```bash
+DATABASE_URL=postgresql://spmc:spmc_pass@localhost:5434/spmc_tender pytest tests
 ```
 
 ### Frontend
@@ -46,7 +86,17 @@ npm run dev
 
 ## Build status
 
-- **Phase 1 (complete):** Project scaffold, Docker Compose, full DB schema (Alembic),
-  FastAPI auth (JWT), Tender CRUD, Item Master CRUD + aliases, Next.js dark-theme
-  layout with sidebar navigation.
-- Phase 2–4: see the build plan.
+- **SPMC intelligence (complete):** tenders, item master, historical bid import, workspace,
+  companies (traders / manufacturers / local agents), documents, submissions,
+  notifications, exports, analytics.
+- **Supplier portal**
+  - Phase A (complete): rename, staff-only API lock, supplier accounts model, private
+    file storage, Zoho email settings.
+  - Phase B (complete): tender publishing, supplier sign-up / email verification /
+    password reset, landing page, quotation + COA submission, staff review
+    (accept / reject / request changes), messaging, pluggable email (console / Resend).
+  - Phase C (complete): per-tender list of documents required after acceptance (MSDS, GMP,
+    MAL, POA by default, plus custom ones), supplier upload + submit, per-document
+    approve / request replacement, automatic completion, zip downloads per offer and per
+    tender.
+  - Phase D: deployment (Oracle Cloud, `usecta.com` subdomain, HTTPS, backups).

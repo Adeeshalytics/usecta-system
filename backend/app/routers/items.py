@@ -97,6 +97,9 @@ def price_history(item_id: UUID, db: Session = Depends(get_db)):
                 else None,
                 "raw_item_name": hp.raw_item_name,
                 "unit_price": float(hp.unit_price) if hp.unit_price is not None else None,
+                "tt_unit_price": float(hp.tt_unit_price)
+                if hp.tt_unit_price is not None
+                else None,
                 "currency": hp.currency,
                 "unit_price_lkr": float(hp.unit_price_lkr)
                 if hp.unit_price_lkr is not None

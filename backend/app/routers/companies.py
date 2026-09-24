@@ -241,6 +241,7 @@ def get_company(ctype: CompanyType, company_id: UUID, db: Session = Depends(get_
                 quantity=_f(hp.quantity),
                 unit=hp.unit,
                 unit_price=_f(hp.unit_price),
+                tt_unit_price=_f(hp.tt_unit_price),
                 currency=hp.currency,
                 unit_price_lkr=price,
                 is_lowest_in_tender=bool(hp.is_lowest_in_tender),

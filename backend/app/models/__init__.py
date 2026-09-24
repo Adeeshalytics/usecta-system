@@ -1,4 +1,5 @@
 """Import all models so SQLAlchemy metadata + Alembic autogenerate see them."""
+from app.models.supplier import Supplier  # noqa: F401
 from app.models.user import User, Notification  # noqa: F401
 from app.models.tender import (  # noqa: F401
     Tender,
@@ -16,4 +17,11 @@ from app.models.price import (  # noqa: F401
     TenderItem,
     TraderQuote,
     ItemDocument,
+)
+from app.models.portal import (  # noqa: F401
+    AuthToken,
+    DocumentRequirement,
+    OfferDocument,
+    OfferMessage,
+    SupplierOffer,
 )

@@ -26,5 +26,7 @@ class UserCreate(UserBase):
 class UserOut(UserBase):
     id: UUID
     notification_prefs: dict = {}
+    is_active: bool = True
+    supplier_id: UUID | None = None
 
     model_config = {"from_attributes": True}

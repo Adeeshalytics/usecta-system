@@ -154,4 +154,4 @@ def _maybe_email(user: User, created: list[Notification]) -> None:
     if not email_service.is_configured():
         return
     for n in created:
-        email_service.send_email(user.email, f"[SPMC] {n.title}", n.message or n.title)
+        email_service.send_email(user.email, f"[USECTA] {n.title}", n.message or n.title)

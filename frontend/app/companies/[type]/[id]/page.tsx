@@ -12,7 +12,8 @@ import type {
   CompanyRef,
   CompanyType,
 } from "@/lib/types";
-import { formatDate, formatMoney } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
+import QuotedPrice from "@/components/shared/QuotedPrice";
 import { useCurrency } from "@/lib/currency";
 import CompanyTypeBadge, {
   COMPANY_TYPE_LABEL,
@@ -214,11 +215,7 @@ export default function CompanyDetailPage() {
         </div>
       )}
 
-      <div
-        className={`grid gap-4 ${
-          c.type === "trader" ? "grid-cols-2 md:grid-cols-4" : "grid-cols-3"
-        }`}
-      >
+      <div className="grid grid-cols-3 gap-4">
         <Stat value={c.tender_count} label="Tenders involved" />
         <Stat value={c.bid_count} label="Tender bids seen" />
         <Stat
@@ -226,9 +223,6 @@ export default function CompanyDetailPage() {
           label="Times lowest in tender"
           tone="text-success"
         />
-        {c.type === "trader" && (
-          <Stat value={c.quote_count} label="Quotes to USECTA" />
-        )}
       </div>
 
       <div className="card p-5 space-y-4">
@@ -257,7 +251,7 @@ export default function CompanyDetailPage() {
       <div className="card">
         <div className="px-5 py-3 border-b border-border flex items-center justify-between gap-3">
           <h2 className="text-sm font-medium text-primary">
-            Bid &amp; quote history ({rows.length})
+            Bid history ({rows.length})
           </h2>
           {tenders.length > 1 && (
             <select
@@ -363,9 +357,11 @@ export default function CompanyDetailPage() {
                       />
                     </td>
                     <td className="px-4 py-3 mono text-muted whitespace-nowrap">
-                      {r.unit_price != null
-                        ? formatMoney(r.unit_price, r.currency ?? "")
-                        : "—"}
+                      <QuotedPrice
+                        price={r.unit_price}
+                        ttPrice={r.tt_unit_price}
+                        currency={r.currency}
+                      />
                     </td>
                     <td className="px-4 py-3 mono text-primary whitespace-nowrap">
                       {money(r.unit_price_lkr)}

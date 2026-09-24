@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Sidebar from "./Sidebar";
 import TopBar from "./TopBar";
-import { getToken } from "@/lib/api";
+import { STAFF_ROLES, clearTokens, getToken, getTokenRole } from "@/lib/api";
 import { CurrencyProvider } from "@/lib/currency";
 
 const PUBLIC_ROUTES = ["/login"];
@@ -14,7 +14,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [ready, setReady] = useState(false);
 
-  const isPublic = PUBLIC_ROUTES.includes(pathname);
+  // The supplier portal has its own layout and sign-in (app/portal/layout.tsx).
+  const isPortal = pathname === "/portal" || pathname.startsWith("/portal/");
+  const isPublic = isPortal || PUBLIC_ROUTES.includes(pathname);
 
   useEffect(() => {
     if (isPublic) {
@@ -22,6 +24,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       return;
     }
     if (!getToken()) {
+      router.replace("/login");
+      return;
+    }
+    // The staff area is for USECTA staff only (the API enforces this too).
+    if (!STAFF_ROLES.includes(getTokenRole() ?? "")) {
+      clearTokens();
       router.replace("/login");
       return;
     }

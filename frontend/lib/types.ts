@@ -15,6 +15,7 @@ export interface Tender {
   pre_bid_date: string | null;
   submission_address: string | null;
   status: string;
+  published_to_portal?: boolean;
   notes: string | null;
   created_at: string;
   updated_at: string;
@@ -115,6 +116,7 @@ export interface PriceHistoryRow {
   closing_date: string | null;
   raw_item_name: string | null;
   unit_price: number | null;
+  tt_unit_price: number | null;
   currency: string | null;
   unit_price_lkr: number | null;
   quantity: number | null;
@@ -224,7 +226,6 @@ export interface CompanyRow {
   country: string | null;
   bid_count: number;
   lowest_count: number;
-  quote_count: number;
 }
 
 export interface CompanyRef {
@@ -245,6 +246,7 @@ export interface CompanyHistoryRow {
   quantity: number | null;
   unit: string | null;
   unit_price: number | null;
+  tt_unit_price: number | null;
   currency: string | null;
   unit_price_lkr: number | null;
   is_lowest_in_tender: boolean;
@@ -274,7 +276,6 @@ export interface CompanyDetail {
   website: string | null;
   bid_count: number;
   lowest_count: number;
-  quote_count: number;
   tender_count: number;
   local_agents: AssociatedCompany[];
   manufacturers: AssociatedCompany[];

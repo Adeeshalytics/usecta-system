@@ -3,14 +3,15 @@ from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.database import get_db
 from app.deps import get_current_user
 from app.models.price import ItemDocument, TenderItem
 from app.models.tender import Tender
+from app.services import storage
 from app.schemas.document import (
     DOCUMENT_STATUSES,
     DOCUMENT_TYPES,
@@ -106,6 +107,18 @@ def upsert_document(body: DocumentUpsert, db: Session = Depends(get_db)):
     return doc
 
 
+@router.get("/api/documents/{doc_id}/file")
+def download_file(doc_id: UUID, db: Session = Depends(get_db)):
+    doc = db.query(ItemDocument).filter(ItemDocument.id == doc_id).first()
+    if not doc or not doc.file_path:
+        raise HTTPException(status_code=404, detail="No file uploaded")
+    ext = os.path.splitext(doc.file_path)[1]
+    return FileResponse(
+        storage.open_path(doc.file_path),
+        filename=f"{doc.document_type or 'document'}{ext}",
+    )
+
+
 @router.patch("/api/documents/{doc_id}/status", response_model=DocumentOut)
 def update_status(
     doc_id: UUID, body: DocumentStatusUpdate, db: Session = Depends(get_db)
@@ -172,15 +185,10 @@ async def upload_file(
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found")
 
-    dest_dir = os.path.join(settings.UPLOAD_DIR, "documents")
-    os.makedirs(dest_dir, exist_ok=True)
-    safe_name = os.path.basename(file.filename or "document")
-    rel_path = os.path.join("documents", f"{doc_id}_{safe_name}")
-    abs_path = os.path.join(settings.UPLOAD_DIR, rel_path)
-    with open(abs_path, "wb") as f:
-        f.write(await file.read())
-
-    doc.file_path = rel_path.replace("\\", "/")
+    stored = await storage.save_upload(file, "documents")
+    if doc.file_path:
+        storage.delete(doc.file_path)
+    doc.file_path = stored.key
     if doc.status in ("not_requested", "requested"):
         doc.status = "received"
         _apply_status_timestamps(doc, "received")

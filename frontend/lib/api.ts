@@ -30,7 +30,7 @@ import type {
   User,
 } from "./types";
 
-const BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+export const BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 const TOKEN_KEY = "spmc_access_token";
 const REFRESH_KEY = "spmc_refresh_token";
@@ -50,6 +50,31 @@ export function clearTokens() {
   localStorage.removeItem(REFRESH_KEY);
 }
 
+/** Role claim from the access token (admin/analyst/viewer/supplier), for
+ *  routing only. The API enforces access on every request regardless. */
+export function getTokenRole(): string | null {
+  const token = getToken();
+  if (!token) return null;
+  try {
+    const payload = JSON.parse(
+      atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))
+    );
+    return typeof payload.role === "string" ? payload.role : null;
+  } catch {
+    return null;
+  }
+}
+
+export const STAFF_ROLES = ["admin", "analyst", "viewer"];
+
+export async function fetchBlob(path: string): Promise<Blob> {
+  const res = await fetch(`${BASE}${path}`, {
+    headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+  });
+  if (!res.ok) throw new ApiError(res.status, "Download failed");
+  return res.blob();
+}
+
 class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -58,7 +83,7 @@ class ApiError extends Error {
   }
 }
 
-async function request<T>(
+export async function request<T>(
   path: string,
   options: RequestInit = {}
 ): Promise<T> {
@@ -75,8 +100,12 @@ async function request<T>(
 
   if (res.status === 401 && typeof window !== "undefined") {
     clearTokens();
-    if (!window.location.pathname.startsWith("/login")) {
-      window.location.href = "/login";
+    // Supplier-portal pages have their own sign-in page.
+    const login = window.location.pathname.startsWith("/portal")
+      ? "/portal/login"
+      : "/login";
+    if (!window.location.pathname.startsWith(login)) {
+      window.location.href = login;
     }
   }
 
@@ -84,7 +113,18 @@ async function request<T>(
     let detail = res.statusText;
     try {
       const body = await res.json();
-      detail = body.detail || detail;
+      // FastAPI validation errors are a list of {loc, msg}; show them readably.
+      if (Array.isArray(body.detail)) {
+        detail = body.detail
+          .map((e: { loc?: string[]; msg?: string }) =>
+            [e.loc?.[e.loc.length - 1]?.replace(/_/g, " "), e.msg]
+              .filter(Boolean)
+              .join(": ")
+          )
+          .join("; ");
+      } else {
+        detail = body.detail || detail;
+      }
     } catch {
       /* ignore */
     }
@@ -392,17 +432,17 @@ export const api = {
   priceTrends: (minTenders = 2) =>
     request<PriceTrends>(`/api/analytics/price-trends?min_tenders=${minTenders}`),
 
+  // ---- private files (auth-aware: a bare <a href> can't send the token) ----
+  openDocumentFile: (docId: string) => openFile(`/api/documents/${docId}/file`),
+
   // ---- exports (auth-aware blob download) ----
   async downloadExport(
     tenderId: string,
     kind: "bid-schedule" | "bond-register" | "compliance-checklist"
   ) {
-    const res = await fetch(
-      `${BASE}/api/tenders/${tenderId}/exports/${kind}.xlsx`,
-      { headers: { Authorization: `Bearer ${getToken() ?? ""}` } }
+    const blob = await fetchBlob(
+      `/api/tenders/${tenderId}/exports/${kind}.xlsx`
     );
-    if (!res.ok) throw new ApiError(res.status, "Export failed");
-    const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -413,5 +453,33 @@ export const api = {
     URL.revokeObjectURL(url);
   },
 };
+
+/** Download an access-controlled file (e.g. a zip) under the given name. */
+export async function downloadFile(path: string, filename: string) {
+  const blob = await fetchBlob(path);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+/** Open an access-controlled file (PDF / image) in a new tab. */
+export async function openFile(path: string) {
+  // Open the tab synchronously so the popup blocker allows it.
+  const tab = window.open("", "_blank");
+  try {
+    const blob = await fetchBlob(path);
+    const url = URL.createObjectURL(blob);
+    if (tab) tab.location.href = url;
+    else window.location.href = url;
+  } catch (e) {
+    tab?.close();
+    throw e;
+  }
+}
 
 export { ApiError };

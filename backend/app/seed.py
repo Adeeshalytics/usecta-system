@@ -20,6 +20,7 @@ def seed_admin() -> None:
             role="admin",
             password_hash=hash_password(settings.SEED_ADMIN_PASSWORD),
             notification_prefs={},
+            email_verified=True,
         )
         db.add(admin)
         db.commit()

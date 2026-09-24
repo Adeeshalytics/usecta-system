@@ -55,7 +55,8 @@ class HistoricalPrice(Base):
     manufacturer_raw = Column(String(500))
     trader_id = Column(UUID(as_uuid=True), ForeignKey("traders.id"))
     trader_raw = Column(String(500))
-    unit_price = Column(Numeric(15, 4))
+    unit_price = Column(Numeric(15, 4))  # L/C price (the default terms)
+    tt_unit_price = Column(Numeric(15, 4))  # TT price, when quoted separately
     currency = Column(String(10))
     unit_price_lkr = Column(Numeric(15, 4))
     exchange_rate_used = Column(Numeric(15, 6))
@@ -79,6 +80,7 @@ class TenderItem(Base):
     standard = Column(String(20))
     status = Column(String(30), default="pending")  # pending/quoting/ready/submitted
     notes = Column(Text)
+    specification = Column(Text)  # full spec shown to suppliers on the portal
     created_at = created_at()
 
     quotes = relationship(

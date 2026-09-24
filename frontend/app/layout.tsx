@@ -3,8 +3,8 @@ import "./globals.css";
 import AppShell from "@/components/layout/AppShell";
 
 export const metadata: Metadata = {
-  title: "SPMC Tender Intelligence",
-  description: "Historical tender price intelligence for pharmaceutical bidding",
+  title: "USECTA Procurement System",
+  description: "USECTA procurement: SPMC tender intelligence and supplier portal",
 };
 
 export default function RootLayout({

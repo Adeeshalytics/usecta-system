@@ -2,15 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
   FileText,
   Package,
   Building2,
+  Inbox,
   BarChart3,
   Settings,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { portalAdmin } from "@/lib/portal";
 
 const NAV: {
   href: string;
@@ -27,22 +30,32 @@ const NAV: {
     icon: Building2,
     also: ["/traders", "/manufacturers"],
   },
+  { href: "/supplier-portal", label: "Supplier Portal", icon: Inbox },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const [awaiting, setAwaiting] = useState(0);
+
+  // Offers waiting for a decision; refreshed on navigation.
+  useEffect(() => {
+    portalAdmin
+      .summary()
+      .then((s) => setAwaiting(s.awaiting_review))
+      .catch(() => setAwaiting(0));
+  }, [pathname]);
 
   return (
     <aside className="w-60 shrink-0 h-screen sticky top-0 border-r border-border bg-surface flex flex-col">
       <div className="h-16 flex items-center px-5 border-b border-border">
         <div className="flex flex-col leading-tight">
           <span className="text-sm font-semibold text-primary tracking-tight">
-            SPMC Tender
+            USECTA
           </span>
           <span className="text-[11px] text-muted uppercase tracking-widest">
-            Intelligence
+            Procurement System
           </span>
         </div>
       </div>
@@ -64,12 +77,17 @@ export default function Sidebar() {
             >
               <Icon size={18} />
               {label}
+              {href === "/supplier-portal" && awaiting > 0 && (
+                <span className="ml-auto text-[10px] mono bg-accent text-white rounded-full px-1.5 py-0.5">
+                  {awaiting}
+                </span>
+              )}
             </Link>
           );
         })}
       </nav>
       <div className="px-4 py-3 border-t border-border text-[11px] text-muted">
-        v0.1.0 · Phase 1
+        v0.2.0
       </div>
     </aside>
   );

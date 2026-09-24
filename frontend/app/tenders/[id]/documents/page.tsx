@@ -269,18 +269,20 @@ function CellEditor({
           <div>
             <label className="label">File</label>
             {editing.doc?.file_path ? (
-              <a
-                href={`${
-                  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
-                }/uploads/${editing.doc.file_path}`}
-                target="_blank"
-                rel="noreferrer"
+              <button
+                type="button"
+                onClick={() => api.openDocumentFile(editing.doc!.id)}
                 className="text-accent text-sm hover:underline block mb-2"
               >
                 View current file →
-              </a>
+              </button>
             ) : null}
-            <input type="file" accept=".pdf" onChange={onFile} className="text-sm" />
+            <input
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png"
+              onChange={onFile}
+              className="text-sm"
+            />
           </div>
         </div>
         <div className="flex gap-3 px-5 py-3 border-t border-border">

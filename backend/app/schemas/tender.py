@@ -54,6 +54,7 @@ class TenderUpdate(BaseModel):
 
 class TenderOut(TenderBase):
     id: UUID
+    published_to_portal: bool = False
     created_at: datetime
     updated_at: datetime
 
