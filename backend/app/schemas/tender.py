@@ -61,5 +61,23 @@ class TenderOut(TenderBase):
     model_config = {"from_attributes": True}
 
 
+class BidSecurityItem(BaseModel):
+    id: UUID
+    item_number: int | None
+    name: str
+    amount: float | None  # LKR
+    selected: bool
+
+
+class BidSecurity(BaseModel):
+    items: list[BidSecurityItem]
+    selected_total: float  # sum of the selected items' amounts (LKR)
+
+
+class BidSecurityUpdate(BaseModel):
+    selected: bool | None = None
+    amount: float | None = None
+
+
 class TenderDetail(TenderOut):
     bid_bonds: list[BidBondOut] = []

@@ -10,7 +10,7 @@ const STATUSES = ["active", "closed", "awarded", "cancelled"];
 const toInput = (v: string | null) => (v ? v.slice(0, 16) : "");
 const fromInput = (v: string) => (v ? `${v}:00` : null);
 
-/** Edit a tender's own details (reference, title, SPMC dates, status…). */
+/** Edit a tender's own details (reference, title, closing date, status, notes). */
 export default function EditTenderForm({
   tender,
   onSaved,
@@ -24,8 +24,6 @@ export default function EditTenderForm({
     reference: tender.reference,
     title: tender.title ?? "",
     closing_date: toInput(tender.closing_date),
-    pre_bid_date: toInput(tender.pre_bid_date),
-    submission_address: tender.submission_address ?? "",
     status: tender.status,
     notes: tender.notes ?? "",
   });
@@ -44,8 +42,6 @@ export default function EditTenderForm({
         reference: f.reference.trim(),
         title: f.title.trim() || null,
         closing_date: fromInput(f.closing_date),
-        pre_bid_date: fromInput(f.pre_bid_date),
-        submission_address: f.submission_address.trim() || null,
         status: f.status,
         notes: f.notes.trim() || null,
       });
@@ -74,10 +70,6 @@ export default function EditTenderForm({
           <input className="input" type="datetime-local" value={f.closing_date} onChange={set("closing_date")} />
         </div>
         <div>
-          <label className="label">Pre-bid meeting</label>
-          <input className="input" type="datetime-local" value={f.pre_bid_date} onChange={set("pre_bid_date")} />
-        </div>
-        <div>
           <label className="label">Status</label>
           <select className="input capitalize" value={f.status} onChange={set("status")}>
             {STATUSES.map((s) => (
@@ -85,10 +77,6 @@ export default function EditTenderForm({
             ))}
           </select>
         </div>
-      </div>
-      <div>
-        <label className="label">Submission address</label>
-        <input className="input" value={f.submission_address} onChange={set("submission_address")} />
       </div>
       <div>
         <label className="label">Notes</label>

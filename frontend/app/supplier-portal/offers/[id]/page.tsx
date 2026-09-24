@@ -7,7 +7,6 @@ import { ArrowLeft, Check, Download, FileText, PencilLine, X } from "lucide-reac
 import { STAGE2_STATUSES, portalAdmin, type StaffOfferDetail } from "@/lib/portal";
 import StaffStage2 from "@/components/portal/StaffStage2";
 import { useCurrency } from "@/lib/currency";
-import { formatDate } from "@/lib/utils";
 import OfferStatusBadge from "@/components/portal/OfferStatusBadge";
 import MessageThread from "@/components/portal/MessageThread";
 import QuotedPrice from "@/components/shared/QuotedPrice";
@@ -112,24 +111,18 @@ export default function ReviewOffer() {
           <div className="card p-5">
             <h2 className="text-sm font-medium text-primary mb-4">Offer</h2>
             <dl className="grid sm:grid-cols-3 gap-4 text-sm">
-              <Item label="Price (L/C)">
+              <Item label="Price (L/C at sight, CIF Colombo)">
                 <span className="mono text-primary">
                   <QuotedPrice price={o.unit_price} ttPrice={o.tt_unit_price} currency={o.currency} />
                 </span>
-                {o.price_unit && <span className="text-muted"> per {o.price_unit}</span>}
+                {o.price_unit && <span className="text-muted"> / {o.price_unit}</span>}
               </Item>
               <Item label={`≈ ${ccy}`}>
                 <span className="mono">{money(o.price_lkr)}</span>
               </Item>
-              <Item label="Manufacturer">
-                {o.manufacturer_name ?? "—"}
-                {o.manufacturer_country && <span className="text-muted"> ({o.manufacturer_country})</span>}
-              </Item>
-              <Item label="Lead time">{o.lead_time ?? "—"}</Item>
               <Item label="Supplied USECTA before">
                 {o.supplied_before == null ? "—" : o.supplied_before ? "Yes" : "No (SAQ needed)"}
               </Item>
-              <Item label="Valid until">{formatDate(o.validity_date)}</Item>
               <Item label="Submitted">{formatDateTime(o.submitted_at)}</Item>
             </dl>
             {o.remarks && (

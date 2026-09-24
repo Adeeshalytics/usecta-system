@@ -3,6 +3,7 @@
 import { Plus, Check } from "lucide-react";
 import type { ItemComparison, QuoteComparison } from "@/lib/types";
 import { useCurrency } from "@/lib/currency";
+import { formatMoney } from "@/lib/utils";
 import PriceBar from "./PriceBar";
 import TrafficLight from "./TrafficLight";
 
@@ -61,7 +62,9 @@ export default function ComparisonTable({
                       className="text-left group"
                     >
                       <div className="mono text-success group-hover:underline">
-                        {money(it.historical_lowest)}
+                        {it.lowest_price_detail?.price_original != null
+                          ? formatMoney(it.lowest_price_detail.price_original, it.lowest_price_detail.currency ?? "")
+                          : money(it.historical_lowest)}
                       </div>
                       <div className="text-[11px] text-muted">
                         {it.historical_records} rec ·{" "}

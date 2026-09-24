@@ -280,8 +280,9 @@ def create_offer(tender_item_id: UUID, user: User = Depends(require_supplier), d
     ti, item, t = row
     if not svc.tender_is_open(t):
         raise HTTPException(status_code=409, detail="The deadline for this tender has passed")
+    # Fixed quotation terms: USD per kg, L/C at sight, CIF Colombo, Sri Lanka.
     o = SupplierOffer(tender_item_id=ti.id, supplier_id=user.supplier_id, created_by=user.id,
-                      status="draft", currency="USD")
+                      status="draft", currency="USD", price_unit="kg")
     db.add(o)
     db.commit()
     db.refresh(o)

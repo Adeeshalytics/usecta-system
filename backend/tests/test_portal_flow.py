@@ -322,8 +322,9 @@ def test_supplied_before_skips_saq(env):
     a, staff = h(env["a"]), h(env["staff"])
     # The supplier says they have supplied USECTA with this manufacturer before -> no SAQ.
     oid = client.post(f"/api/portal/items/{env['items'][1]}/offers", headers=a).json()["id"]
-    client.patch(f"/api/portal/offers/{oid}", headers=a, json={
-        "manufacturer_name": "Aurobindo", "unit_price": 3.1, "currency": "USD", "supplied_before": True})
+    # Only the price (USD/kg, L/C at sight, CIF Colombo) and the yes/no answer are asked for.
+    r = client.patch(f"/api/portal/offers/{oid}", headers=a, json={"unit_price": 3.1, "supplied_before": True})
+    assert r.json()["currency"] == "USD" and r.json()["price_unit"] == "kg"
     for dt in ("COA", "QUOTATION"):
         client.post(f"/api/portal/offers/{oid}/documents", headers=a, data={"doc_type": dt},
                     files={"file": (f"{dt}.pdf", PDF, "application/pdf")})

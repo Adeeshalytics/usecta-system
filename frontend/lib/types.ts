@@ -33,6 +33,19 @@ export interface BidBond {
   notes: string | null;
 }
 
+export interface BidSecurityItem {
+  id: string;
+  item_number: number | null;
+  name: string;
+  amount: number | null; // LKR
+  selected: boolean;
+}
+
+export interface BidSecurity {
+  items: BidSecurityItem[];
+  selected_total: number;
+}
+
 export interface TenderDetail extends Tender {
   bid_bonds: BidBond[];
 }

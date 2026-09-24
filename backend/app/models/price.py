@@ -81,6 +81,10 @@ class TenderItem(Base):
     status = Column(String(30), default="pending")  # pending/quoting/ready/submitted
     notes = Column(Text)
     specification = Column(Text)  # full spec shown to suppliers on the portal
+    # Bid security (bid bond) SPMC asks for this item, in LKR, and whether USECTA
+    # is bidding on it (selected items make up the total bid bond).
+    bid_security_amount = Column(Numeric(15, 2))
+    bid_bond_selected = Column(Boolean, nullable=False, default=False)
     created_at = created_at()
 
     quotes = relationship(

@@ -2,6 +2,7 @@ import type {
   AnalyticsOverview,
   AppNotification,
   BidBond,
+  BidSecurity,
   CompanyDetail,
   CompanyRow,
   CompanyType,
@@ -166,6 +167,17 @@ export const api = {
   createTender: (body: Partial<Tender>) =>
     request<Tender>("/api/tenders", {
       method: "POST",
+      body: JSON.stringify(body),
+    }),
+  getBidSecurity: (tenderId: string) =>
+    request<BidSecurity>(`/api/tenders/${tenderId}/bid-security`),
+  updateBidSecurity: (
+    tenderId: string,
+    itemId: string,
+    body: { selected?: boolean; amount?: number | null }
+  ) =>
+    request<BidSecurity>(`/api/tenders/${tenderId}/bid-security/${itemId}`, {
+      method: "PATCH",
       body: JSON.stringify(body),
     }),
   updateTender: (id: string, body: Partial<Tender>) =>

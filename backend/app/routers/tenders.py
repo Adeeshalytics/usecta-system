@@ -5,11 +5,15 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.deps import get_current_user
+from app.models.price import TenderItem
 from app.models.tender import BidBond, Tender
 from app.models.user import User
 from app.schemas.tender import (
     BidBondCreate,
     BidBondOut,
+    BidSecurity,
+    BidSecurityItem,
+    BidSecurityUpdate,
     TenderCreate,
     TenderDetail,
     TenderOut,
@@ -101,3 +105,45 @@ def add_bid_bond(
     db.commit()
     db.refresh(bond)
     return bond
+
+
+# ---- bid security (bid bonds per item) ----
+def _bid_security(db: Session, tender_id: UUID) -> BidSecurity:
+    rows = (
+        db.query(TenderItem)
+        .filter(TenderItem.tender_id == tender_id)
+        .order_by(TenderItem.item_number.asc().nullslast(), TenderItem.created_at)
+        .all()
+    )
+    items = [
+        BidSecurityItem(
+            id=ti.id, item_number=ti.item_number, name=ti.raw_item_name or f"Item {ti.item_number}",
+            amount=float(ti.bid_security_amount) if ti.bid_security_amount is not None else None,
+            selected=ti.bid_bond_selected,
+        )
+        for ti in rows
+    ]
+    total = sum(i.amount or 0 for i in items if i.selected)
+    return BidSecurity(items=items, selected_total=round(total, 2))
+
+
+@router.get("/{tender_id}/bid-security", response_model=BidSecurity)
+def get_bid_security(tender_id: UUID, db: Session = Depends(get_db)):
+    _get_tender(tender_id, db)
+    return _bid_security(db, tender_id)
+
+
+@router.patch("/{tender_id}/bid-security/{item_id}", response_model=BidSecurity)
+def update_bid_security(tender_id: UUID, item_id: UUID, body: BidSecurityUpdate, db: Session = Depends(get_db)):
+    ti = db.query(TenderItem).filter(TenderItem.id == item_id, TenderItem.tender_id == tender_id).first()
+    if not ti:
+        raise HTTPException(status_code=404, detail="Tender item not found")
+    data = body.model_dump(exclude_unset=True)
+    if "selected" in data and data["selected"] is not None:
+        ti.bid_bond_selected = data["selected"]
+    if "amount" in data:
+        if data["amount"] is not None and data["amount"] < 0:
+            raise HTTPException(status_code=422, detail="Amount can't be negative")
+        ti.bid_security_amount = data["amount"]
+    db.commit()
+    return _bid_security(db, tender_id)

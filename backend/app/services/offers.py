@@ -154,13 +154,10 @@ def notify_supplier(db: Session, offer: SupplierOffer, title: str, message: str 
 
 
 def missing_fields(offer: SupplierOffer) -> list[str]:
+    """Suppliers quote one price: USD per kg, L/C at sight, CIF Colombo."""
     missing = []
     if not offer.unit_price:
         missing.append("unit price")
-    if not offer.currency:
-        missing.append("currency")
-    if not (offer.manufacturer_name or "").strip():
-        missing.append("manufacturer")
     if offer.supplied_before is None:
         missing.append("whether you have supplied USECTA with this manufacturer before")
     return missing

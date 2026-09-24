@@ -117,7 +117,6 @@ function ReviewQueue() {
               <tr className="text-left text-muted text-xs uppercase tracking-wide">
                 <th className="px-4 py-2.5 font-medium">Tender / item</th>
                 <th className="px-4 py-2.5 font-medium">Supplier</th>
-                <th className="px-4 py-2.5 font-medium">Manufacturer</th>
                 <th className="px-4 py-2.5 font-medium">Quoted</th>
                 <th className="px-4 py-2.5 font-medium">≈ {ccy}</th>
                 <th className="px-4 py-2.5 font-medium">Docs</th>
@@ -136,7 +135,6 @@ function ReviewQueue() {
                     <div className="text-xs text-muted mono">{r.tender_reference}</div>
                   </td>
                   <td className="px-4 py-3 text-primary">{r.supplier_name}</td>
-                  <td className="px-4 py-3 text-muted">{r.manufacturer_name ?? "—"}</td>
                   <td className="px-4 py-3 mono whitespace-nowrap">
                     <QuotedPrice price={r.unit_price} ttPrice={r.tt_unit_price} currency={r.currency} />
                   </td>

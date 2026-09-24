@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Circle, FileText, Trash2, Upload } from "lucide-react";
 import {
-  CURRENCIES,
   DOC_LABEL,
   STAGE2_STATUSES,
   portal,
@@ -19,20 +18,11 @@ import MessageThread from "@/components/portal/MessageThread";
 import { formatDateTime, formatPrice, formatQty, formatSize } from "@/components/portal/format";
 import { cn } from "@/lib/utils";
 
-const FIELDS: (keyof OfferFields)[] = [
-  "manufacturer_name",
-  "manufacturer_country",
-  "unit_price",
-  "tt_unit_price",
-  "currency",
-  "price_unit",
-  "lead_time",
-  "validity_date",
-  "remarks",
-  "supplied_before",
-];
+// Suppliers quote one price on fixed terms (USD per kg, L/C at sight, CIF
+// Colombo); the offer is created with those terms already set.
+const FIELDS = ["unit_price", "remarks", "supplied_before"] as const;
 
-type Form = Record<keyof OfferFields, string>;
+type Form = Record<(typeof FIELDS)[number], string>;
 
 function toForm(o: OfferDetail): Form {
   return Object.fromEntries(FIELDS.map((k) => [k, o[k] == null ? "" : String(o[k])])) as Form;
@@ -42,14 +32,7 @@ function fromForm(f: Form): Partial<OfferFields> {
   const num = (v: string) => (v.trim() === "" ? null : Number(v));
   const str = (v: string) => (v.trim() === "" ? null : v.trim());
   return {
-    manufacturer_name: str(f.manufacturer_name),
-    manufacturer_country: str(f.manufacturer_country),
     unit_price: num(f.unit_price),
-    tt_unit_price: num(f.tt_unit_price),
-    currency: str(f.currency),
-    price_unit: str(f.price_unit),
-    lead_time: str(f.lead_time),
-    validity_date: str(f.validity_date),
     remarks: str(f.remarks),
     supplied_before: f.supplied_before === "" ? null : f.supplied_before === "true",
   };
@@ -106,7 +89,7 @@ export default function PortalOffer() {
   }
 
   const dirty = FIELDS.some((k) => form[k] !== (o[k] == null ? "" : String(o[k])));
-  const set = (k: keyof OfferFields) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+  const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     setSaved(false);
     setForm({ ...form, [k]: e.target.value });
   };
@@ -165,8 +148,7 @@ export default function PortalOffer() {
   const stage1Docs = o.documents.filter((d) => d.stage === 1);
 
   const checklist = [
-    { label: "Unit price and currency", ok: !!(form.unit_price && form.currency) },
-    { label: "Manufacturer", ok: !!form.manufacturer_name.trim() },
+    { label: "Unit price", ok: !!form.unit_price },
     { label: "Supplied USECTA before? answered", ok: form.supplied_before !== "" },
     { label: DOC_LABEL.COA, ok: !o.missing_documents.includes("COA") },
     { label: DOC_LABEL.QUOTATION, ok: !o.missing_documents.includes("QUOTATION") },
@@ -233,40 +215,17 @@ export default function PortalOffer() {
 
           <div className="card p-5 space-y-4">
             <h2 className="text-sm font-medium text-primary">Your quotation</h2>
-            <div className="grid sm:grid-cols-2 gap-4">
-              <Field label="Manufacturer *">
-                <input className="input" value={form.manufacturer_name} onChange={set("manufacturer_name")} disabled={ro} />
-              </Field>
-              <Field label="Manufacturer country">
-                <input className="input" value={form.manufacturer_country} onChange={set("manufacturer_country")} disabled={ro} />
-              </Field>
-              <Field label="Unit price (L/C) *">
+            <div>
+              <label className="label">Unit price (USD per kg) *</label>
+              <div className="flex items-center gap-2 max-w-xs">
+                <span className="text-sm text-muted mono">USD</span>
                 <input className="input mono" type="number" min="0" step="any" value={form.unit_price}
-                  onChange={set("unit_price")} disabled={ro} />
-              </Field>
-              <Field label="TT price (optional)">
-                <input className="input mono" type="number" min="0" step="any" value={form.tt_unit_price}
-                  onChange={set("tt_unit_price")} disabled={ro} />
-              </Field>
-              <Field label="Currency *">
-                <select className="input" value={form.currency} onChange={set("currency")} disabled={ro}>
-                  <option value="">—</option>
-                  {CURRENCIES.map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Price per">
-                <input className="input" placeholder="e.g. kg" value={form.price_unit} onChange={set("price_unit")} disabled={ro} />
-              </Field>
-              <Field label="Lead time">
-                <input className="input" placeholder="e.g. 6 weeks from PO" value={form.lead_time} onChange={set("lead_time")} disabled={ro} />
-              </Field>
-              <Field label="Offer valid until">
-                <input className="input" type="date" value={form.validity_date} onChange={set("validity_date")} disabled={ro} />
-              </Field>
+                  onChange={set("unit_price")} disabled={ro} placeholder="0.00" />
+                <span className="text-sm text-muted whitespace-nowrap">/ kg</span>
+              </div>
+              <p className="text-xs text-muted mt-1">L/C at sight · CIF Colombo, Sri Lanka</p>
             </div>
-            <Field label="Remarks">
+            <Field label="Remarks (optional)">
               <textarea className="input" rows={3} value={form.remarks} onChange={set("remarks")} disabled={ro} maxLength={4000} />
             </Field>
             <div className="border border-border rounded-md p-3 space-y-2">
@@ -365,8 +324,8 @@ export default function PortalOffer() {
           {ro && (
             <div className="card p-5 space-y-2 text-sm">
               <div className="label">Summary</div>
-              <p className="mono text-primary">{formatPrice(o.unit_price, o.currency)}
-                {o.tt_unit_price != null && <span className="text-xs text-muted"> (TT {formatPrice(o.tt_unit_price, o.currency)})</span>}
+              <p className="mono text-primary">{formatPrice(o.unit_price, o.currency)} / {o.price_unit ?? "kg"}
+                <span className="block text-xs text-muted font-sans">L/C at sight · CIF Colombo, Sri Lanka</span>
               </p>
               <p className="text-muted">Submitted {formatDateTime(o.submitted_at)}</p>
               {o.decided_at && <p className="text-muted">Decided {formatDateTime(o.decided_at)}</p>}
