@@ -174,6 +174,9 @@ function ItemRow({ item, tenderId, onSaved }: { item: AdminItemRow; tenderId: st
           {item.name}
         </div>
         <div className="text-xs text-muted mt-0.5">Quantity {formatQty(item.quantity, item.unit)}</div>
+        <div className="text-[11px] text-muted mt-0.5">
+          {item.matched_item ? `Price history matched to: ${item.matched_item}` : "Not matched to the Item Master"}
+        </div>
       </div>
       <div className="space-y-1">
         <textarea className="input text-xs" rows={2} value={spec} placeholder={item.raw_item_name ?? ""}

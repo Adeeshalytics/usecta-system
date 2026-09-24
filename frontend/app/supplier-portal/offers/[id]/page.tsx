@@ -97,6 +97,9 @@ export default function ReviewOffer() {
             {" · "}Item #{o.item_number ?? "—"}
           </p>
           <h1 className="text-xl font-semibold text-primary">{o.item_name}</h1>
+          {o.matched_item && (
+            <p className="text-[11px] text-muted">Price history matched to: {o.matched_item}</p>
+          )}
           <p className="text-sm text-muted mt-1">
             {o.supplier_name} · Quantity {formatQty(o.quantity, o.unit)}
           </p>
@@ -192,7 +195,9 @@ export default function ReviewOffer() {
 
           <div className="card">
             <div className="px-5 py-3 border-b border-border">
-              <h2 className="text-sm font-medium text-primary">SPMC history for this item</h2>
+              <h2 className="text-sm font-medium text-primary">
+                SPMC history{o.matched_item ? ` for ${o.matched_item}` : " for this item"}
+              </h2>
               <p className="text-[11px] text-muted">Staff only; never shown to suppliers.</p>
             </div>
             {o.benchmarks.length === 0 ? (

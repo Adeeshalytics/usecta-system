@@ -3,12 +3,13 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Plus } from "lucide-react";
+import { ArrowLeft, Pencil, Plus } from "lucide-react";
 import { api } from "@/lib/api";
 import type { BidBond, TenderDetail } from "@/lib/types";
 import { formatDate, formatMoney } from "@/lib/utils";
 import CountdownBadge from "@/components/shared/CountdownBadge";
 import StatusBadge from "@/components/shared/StatusBadge";
+import EditTenderForm from "@/components/tenders/EditTenderForm";
 
 export default function TenderDetailPage() {
   const params = useParams();
@@ -16,6 +17,7 @@ export default function TenderDetailPage() {
   const [tender, setTender] = useState<TenderDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [showBond, setShowBond] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   function load() {
     api
@@ -54,6 +56,9 @@ export default function TenderDetailPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <button className="btn-ghost" onClick={() => setEditing(!editing)}>
+            <Pencil size={14} /> Edit
+          </button>
           <Link href={`/tenders/${id}/upload`} className="btn-ghost">
             Upload Historical
           </Link>
@@ -74,6 +79,17 @@ export default function TenderDetailPage() {
           </Link>
         </div>
       </div>
+
+      {editing && (
+        <EditTenderForm
+          tender={tender}
+          onCancel={() => setEditing(false)}
+          onSaved={() => {
+            setEditing(false);
+            load();
+          }}
+        />
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="card p-5">

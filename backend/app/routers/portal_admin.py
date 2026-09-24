@@ -103,6 +103,7 @@ def _tender_portal(db: Session, t: Tender) -> AdminTenderPortal:
                   if (p := svc.to_lkr(o.unit_price, o.currency, rates)) is not None]
         items.append(AdminItemRow(
             id=ti.id, item_number=ti.item_number, name=svc.item_name(ti, item),
+            matched_item=item.canonical_name if item else None,
             raw_item_name=ti.raw_item_name, specification=ti.specification,
             quantity=svc.f(ti.quantity), unit=ti.unit, offer_count=len(offers),
             submitted_count=sum(o.status in _NEEDS_STAFF for o in offers),
@@ -201,6 +202,7 @@ def _row(db: Session, o, ti, item, t, s, rates, counts=None) -> dict:
         id=o.id, status=o.status, supplier_id=s.id, supplier_name=s.name, tender_id=t.id,
         tender_reference=t.reference, tender_title=svc.tender_title(t), tender_item_id=ti.id,
         item_number=ti.item_number, item_name=svc.item_name(ti, item),
+        matched_item=item.canonical_name if item else None,
         manufacturer_name=o.manufacturer_name, unit_price=svc.f(o.unit_price),
         tt_unit_price=svc.f(o.tt_unit_price), currency=o.currency,
         price_lkr=svc.to_lkr(o.unit_price, o.currency, rates), submitted_at=o.submitted_at,

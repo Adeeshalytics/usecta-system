@@ -127,6 +127,8 @@ def test_publish_requires_title_and_deadline(env):
 def test_supplier_sees_neutral_tender_only(env):
     r = client.get(f"/api/portal/tenders/{env['tender']}", headers=h(env["a"]))
     assert r.status_code == 200
+    # Items keep the tender's own wording (the Item Master link is only for prices).
+    assert r.json()["items"][0]["name"] == "Amoxicillin Trihydrate BP 2024"
     body = r.text
     assert "Pharmaceutical APIs" in body and "enzymatic" in body
     assert "_TEST/" not in body and "SPMC secret title" not in body and "closing_date" not in body
@@ -312,7 +314,7 @@ def test_stage2_documents(env, monkeypatch):
     assert len(names) == 8 and any(n.startswith("Stability data - stability") for n in names)
     z = client.get(f"/api/portal-admin/tenders/{env['tender']}/documents.zip", headers=staff)
     names = zipfile.ZipFile(io.BytesIO(z.content)).namelist()
-    assert names and all(n.startswith("01 Amoxicillin Trihydrate/_Test Supplier 0/") for n in names)
+    assert names and all(n.startswith("01 Amoxicillin Trihydrate BP 2024/_Test Supplier 0/") for n in names)
     assert client.get(f"/api/portal-admin/offers/{oid}/documents.zip", headers=a).status_code == 403
 
 

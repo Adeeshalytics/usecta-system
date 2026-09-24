@@ -25,7 +25,9 @@ def f(v) -> float | None:
 
 
 def item_name(ti: TenderItem, item: Item | None) -> str:
-    return item.canonical_name if item else (ti.raw_item_name or f"Item {ti.item_number}")
+    """The item as written in the tender. The Item Master link (item) is only
+    used to pull price history, never to rename what suppliers and staff see."""
+    return ti.raw_item_name or (item.canonical_name if item else f"Item {ti.item_number}")
 
 
 def tender_title(t: Tender) -> str:

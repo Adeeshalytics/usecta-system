@@ -278,6 +278,7 @@ class AdminItemRow(BaseModel):
     id: UUID
     item_number: int | None
     name: str
+    matched_item: str | None = None  # Item Master entry used for price history
     raw_item_name: str | None
     specification: str | None
     quantity: float | None
@@ -312,6 +313,7 @@ class StaffOfferRow(BaseModel):
     tender_item_id: UUID
     item_number: int | None
     item_name: str
+    matched_item: str | None = None  # Item Master entry used for price history
     manufacturer_name: str | None
     unit_price: float | None
     tt_unit_price: float | None

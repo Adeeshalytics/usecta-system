@@ -196,6 +196,7 @@ export interface AdminItemRow {
   id: string;
   item_number: number | null;
   name: string;
+  matched_item: string | null; // Item Master entry used for price history
   raw_item_name: string | null;
   specification: string | null;
   quantity: number | null;
@@ -230,6 +231,7 @@ export interface StaffOfferRow {
   tender_item_id: string;
   item_number: number | null;
   item_name: string;
+  matched_item: string | null; // Item Master entry used for price history
   manufacturer_name: string | null;
   unit_price: number | null;
   tt_unit_price: number | null;
