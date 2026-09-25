@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Pencil } from "lucide-react";
-import { api } from "@/lib/api";
+import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
+import { api, getTokenRole } from "@/lib/api";
 import type { TenderDetail } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
 import CountdownBadge from "@/components/shared/CountdownBadge";
@@ -12,6 +12,7 @@ import StatusBadge from "@/components/shared/StatusBadge";
 import BidSecurityCard from "@/components/tenders/BidSecurityCard";
 import { TenderTypeTag } from "@/components/tenders/TenderType";
 import EditTenderForm from "@/components/tenders/EditTenderForm";
+import DeleteTenderDialog from "@/components/tenders/DeleteTenderDialog";
 
 export default function TenderDetailPage() {
   const params = useParams();
@@ -19,6 +20,10 @@ export default function TenderDetailPage() {
   const [tender, setTender] = useState<TenderDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const router = useRouter();
+  useEffect(() => setIsAdmin(getTokenRole() === "admin"), []);
 
   function load() {
     api
@@ -113,6 +118,28 @@ export default function TenderDetailPage() {
       )}
 
       {spmc && <BidSecurityCard tenderId={id} />}
+
+      {isAdmin && (
+        <div className="card p-5 border-danger/30 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-medium text-primary">Delete this tender</div>
+            <p className="text-xs text-muted">
+              Permanently removes the tender with its items, prices, quotes, supplier offers and files.
+            </p>
+          </div>
+          <button className="btn border border-danger/40 text-danger hover:bg-danger/10" onClick={() => setDeleting(true)}>
+            <Trash2 size={15} /> Delete tender
+          </button>
+        </div>
+      )}
+      {deleting && (
+        <DeleteTenderDialog
+          tenderId={id}
+          reference={tender.reference}
+          onClose={() => setDeleting(false)}
+          onDeleted={() => router.push("/tenders")}
+        />
+      )}
     </div>
   );
 }

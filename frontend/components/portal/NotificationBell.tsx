@@ -63,7 +63,8 @@ export default function NotificationBell() {
         )}
       </button>
       {open && (
-        <div className="absolute right-0 mt-2 w-80 max-h-[420px] overflow-y-auto card shadow-lg z-50">
+        // Fixed, not absolute: the bell sits in the header's scrollable nav, which would clip it.
+        <div className="fixed right-4 top-16 mt-1 w-80 max-w-[calc(100vw-2rem)] max-h-[70vh] overflow-y-auto card shadow-2xl z-50">
           <div className="flex items-center justify-between px-4 py-2 border-b border-border">
             <span className="text-sm font-medium text-primary">Notifications</span>
             {unread > 0 && (

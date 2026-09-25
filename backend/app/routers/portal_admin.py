@@ -65,8 +65,12 @@ _NEEDS_STAFF = ("submitted", "documents_submitted")
 
 # ---------------------------------------------------------------- summary
 @router.get("/summary", response_model=PortalSummary)
-def summary(db: Session = Depends(get_db)):
+def summary(tender_id: UUID | None = Query(default=None), db: Session = Depends(get_db)):
+    q = db.query(SupplierOffer.status, func.count(SupplierOffer.id)).filter(SupplierOffer.status != "draft")
+    if tender_id:
+        q = q.join(TenderItem, TenderItem.id == SupplierOffer.tender_item_id).filter(TenderItem.tender_id == tender_id)
     return PortalSummary(
+        counts=dict(q.group_by(SupplierOffer.status).all()),
         awaiting_review=db.query(func.count(SupplierOffer.id)).filter(SupplierOffer.status.in_(_NEEDS_STAFF)).scalar(),
         published_tenders=db.query(func.count(Tender.id)).filter(Tender.published_to_portal.is_(True)).scalar(),
         suppliers=db.query(func.count(Supplier.id)).scalar(),

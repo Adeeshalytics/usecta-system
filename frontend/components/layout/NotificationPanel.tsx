@@ -12,6 +12,7 @@ const TYPE_COLOR: Record<string, string> = {
   bid_bond_expiry: "text-warning",
   doc_expiry: "text-accent",
   quote_missing: "text-warning",
+  supplier_portal: "text-success",
 };
 
 function timeAgo(iso: string): string {
@@ -51,9 +52,13 @@ export default function NotificationPanel() {
 
   useEffect(() => {
     poll();
-    timer.current = setInterval(poll, 60000); // 60s poll per spec
+    timer.current = setInterval(poll, 30000);
+    // Also check when you come back to the tab.
+    const onFocus = () => document.visibilityState === "visible" && poll();
+    document.addEventListener("visibilitychange", onFocus);
     return () => {
       if (timer.current) clearInterval(timer.current);
+      document.removeEventListener("visibilitychange", onFocus);
     };
   }, [poll]);
 
@@ -61,6 +66,12 @@ export default function NotificationPanel() {
     const next = !open;
     setOpen(next);
     if (next) loadList();
+  }
+
+  // Opening a notification's page marks it read.
+  function openLinked(n: AppNotification) {
+    setOpen(false);
+    if (!n.read) markRead(n.id).catch(() => {});
   }
 
   async function markRead(id: string) {
@@ -138,7 +149,15 @@ export default function NotificationPanel() {
                           >
                             {(n.type ?? "").replace(/_/g, " ")}
                           </div>
-                          {n.related_tender_id ? (
+                          {n.link ? (
+                            <Link
+                              href={n.link}
+                              onClick={() => openLinked(n)}
+                              className="text-sm text-primary hover:underline block"
+                            >
+                              {n.title}
+                            </Link>
+                          ) : n.related_tender_id ? (
                             <Link
                               href={`/tenders/${n.related_tender_id}`}
                               onClick={() => setOpen(false)}
@@ -148,6 +167,9 @@ export default function NotificationPanel() {
                             </Link>
                           ) : (
                             <div className="text-sm text-primary">{n.title}</div>
+                          )}
+                          {n.message && n.type === "supplier_portal" && (
+                            <div className="text-xs text-muted mt-0.5 line-clamp-2">{n.message}</div>
                           )}
                           <div className="text-[11px] text-muted mt-0.5">
                             {timeAgo(n.created_at)}

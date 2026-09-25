@@ -343,6 +343,7 @@ def submit_offer(offer_id: UUID, user: User = Depends(require_supplier), db: Ses
     o.submitted_at = utcnow()
     svc.add_message(db, o, user, "system",
                     "Offer resubmitted with changes." if resubmission else "Offer submitted.", kind="status")
+    svc.notify_staff_about_offer(db, o, "offer resubmitted by" if resubmission else "new offer from")
     db.commit()
     db.refresh(o)
     portal_emails.notify_staff_offer_submitted(db, o, _supplier(db, user).name)
@@ -451,6 +452,7 @@ def submit_documents(offer_id: UUID, user: User = Depends(require_supplier), db:
         raise HTTPException(status_code=422, detail="Please upload: " + ", ".join(missing))
     o.status = "documents_submitted"
     svc.add_message(db, o, user, "system", "Supporting documents submitted.", kind="status")
+    svc.notify_staff_about_offer(db, o, "documents to review from")
     db.commit()
     db.refresh(o)
     portal_emails.notify_staff_documents_submitted(db, o, _supplier(db, user).name)
@@ -539,6 +541,7 @@ def post_message(offer_id: UUID, body: MessageCreate, user: User = Depends(requi
     if o.status == "draft":
         raise HTTPException(status_code=409, detail="Submit the offer before sending messages")
     svc.add_message(db, o, user, "supplier", body.body)
+    svc.notify_staff_about_offer(db, o, "message from", body.body[:300])
     db.commit()
     portal_emails.send_offer_message_email(db, o, body.body)
     return _offer_out(db, o, ti, item, t, detail=True)

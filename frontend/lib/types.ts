@@ -368,6 +368,7 @@ export interface AppNotification {
   title: string | null;
   message: string | null;
   related_tender_id: string | null;
+  link: string | null; // page to open, e.g. a supplier offer
   read: boolean;
   created_at: string;
 }
@@ -377,6 +378,7 @@ export interface NotificationPrefs {
   bid_bond_expiry: boolean;
   doc_expiry: boolean;
   quote_missing: boolean;
+  supplier_portal: boolean;
 }
 
 export interface SubmissionItem {

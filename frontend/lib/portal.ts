@@ -318,6 +318,7 @@ export interface PortalSummary {
   awaiting_review: number;
   published_tenders: number;
   suppliers: number;
+  counts: Record<string, number>; // offers per status (no drafts)
 }
 
 export interface RegisterBody {
@@ -430,7 +431,8 @@ export const portal = {
 
 // ---------------------------------------------------------------- staff API
 export const portalAdmin = {
-  summary: () => request<PortalSummary>("/api/portal-admin/summary"),
+  summary: (tenderId?: string) =>
+    request<PortalSummary>(`/api/portal-admin/summary${tenderId ? `?tender_id=${tenderId}` : ""}`),
   tender: (id: string) => request<AdminTenderPortal>(`/api/portal-admin/tenders/${id}`),
   updateTender: (
     id: string,

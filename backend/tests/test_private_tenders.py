@@ -101,6 +101,18 @@ def test_private_tender_flow(env):
     r = client.post(f"/api/portal/offers/{offer['id']}/submit", headers=s)
     assert r.status_code == 200, r.text
 
+    # Staff get bell notifications (linked to the offer) and the tab counts include it.
+    mine = [n for n in client.get("/api/notifications", headers=h).json() if n["type"] == "supplier_portal"]
+    new = next(n for n in mine if n["link"] == f"/supplier-portal/offers/{offer['id']}")
+    assert new["title"].startswith(f"ACME-{env['tag']} · Item 1: new offer from _Test Private Supplier")
+    assert any(n["title"] == f"New supplier registered: _Test Private Supplier {env['tag']}" for n in mine)
+    counts = client.get(f"/api/portal-admin/summary?tender_id={t['id']}", headers=h).json()["counts"]
+    assert counts == {"submitted": 1}
+    client.post(f"/api/portal/offers/{offer['id']}/messages", headers=s, json={"body": "Lead time is 3 weeks."})
+    msg = next(n for n in client.get("/api/notifications", headers=h).json() if "message from" in (n["title"] or "")
+               and n["link"] == f"/supplier-portal/offers/{offer['id']}")
+    assert msg["message"] == "Lead time is 3 weeks."
+
     # Accepting never asks for the SAQ; staff can't switch it on.
     r = client.post(f"/api/portal-admin/offers/{offer['id']}/decision", headers=h, json={"action": "accept"})
     assert r.json()["saq_required"] is False and r.json()["spmc"] is False and r.json()["requirements"] == []

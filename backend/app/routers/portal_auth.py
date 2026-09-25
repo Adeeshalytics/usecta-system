@@ -12,6 +12,7 @@ from app.models.user import SUPPLIER_ROLE, User
 from app.schemas.auth import Token
 from app.schemas.portal import ForgotPassword, ResetPassword, SupplierRegister, TokenBody
 from app.services import auth_tokens, portal_emails
+from app.services import offers as offers_svc
 
 router = APIRouter(prefix="/api/portal/auth", tags=["portal-auth"])
 
@@ -51,6 +52,8 @@ def register(body: SupplierRegister, db: Session = Depends(get_db)):
     db.add(user)
     db.flush()
     raw = auth_tokens.issue(db, user, auth_tokens.VERIFY_EMAIL)
+    offers_svc.notify_staff(db, f"New supplier registered: {supplier.name}",
+                            f"{supplier.country} · {body.business_type}", "/supplier-portal/suppliers")
     db.commit()
     portal_emails.send_verification_email(user, raw)
     sub = str(user.id)

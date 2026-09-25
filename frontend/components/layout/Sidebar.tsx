@@ -42,12 +42,16 @@ export default function Sidebar() {
   const pathname = usePathname();
   const [awaiting, setAwaiting] = useState(0);
 
-  // Offers waiting for a decision; refreshed on navigation.
+  // Offers waiting for a decision; refreshed on navigation and every minute.
   useEffect(() => {
-    portalAdmin
-      .summary()
-      .then((s) => setAwaiting(s.awaiting_review))
-      .catch(() => setAwaiting(0));
+    const refresh = () =>
+      portalAdmin
+        .summary()
+        .then((s) => setAwaiting(s.awaiting_review))
+        .catch(() => setAwaiting(0));
+    refresh();
+    const timer = setInterval(refresh, 60000);
+    return () => clearInterval(timer);
   }, [pathname]);
 
   return (

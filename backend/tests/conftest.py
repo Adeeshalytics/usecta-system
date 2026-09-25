@@ -14,3 +14,12 @@ def _test_settings():
     settings.FX_AUTO_UPDATE = False  # no internet calls from tests
     yield
     settings.EMAIL_BACKEND, settings.REQUIRE_EMAIL_VERIFICATION, settings.FX_AUTO_UPDATE = old
+    # Staff bell notifications about the tests' throwaway suppliers and tenders.
+    from app.database import SessionLocal
+    from app.models.user import Notification
+
+    db = SessionLocal()
+    db.query(Notification).filter(Notification.type == "supplier_portal",
+                                  Notification.title.ilike(r"%\_test%")).delete(synchronize_session=False)
+    db.commit()
+    db.close()

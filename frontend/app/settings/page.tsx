@@ -11,6 +11,7 @@ const PREF_LABELS: Record<keyof NotificationPrefs, string> = {
   bid_bond_expiry: "Bid bond expiry approaching (30/14 days)",
   doc_expiry: "Document expiry approaching (30 days)",
   quote_missing: "Items still missing trader quotes (7 days out)",
+  supplier_portal: "Supplier portal: new offers, documents to review, supplier messages, new suppliers",
 };
 
 function NotificationPrefsCard() {

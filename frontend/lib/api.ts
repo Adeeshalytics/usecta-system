@@ -188,8 +188,10 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify(body),
     }),
-  deleteTender: (id: string) =>
-    request<void>(`/api/tenders/${id}`, { method: "DELETE" }),
+  /** Permanent (admins only); `confirm` must be the tender reference. */
+  deleteTender: (id: string, confirm: string) =>
+    request<void>(`/api/tenders/${id}?confirm=${encodeURIComponent(confirm)}`, { method: "DELETE" }),
+  tenderDeleteSummary: (id: string) => request<Record<string, number>>(`/api/tenders/${id}/delete-summary`),
   addBidBond: (tenderId: string, body: Partial<BidBond>) =>
     request<BidBond>(`/api/tenders/${tenderId}/bid-bonds`, {
       method: "POST",

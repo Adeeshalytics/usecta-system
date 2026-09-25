@@ -36,14 +36,31 @@ function ReviewQueue() {
   const [tenders, setTenders] = useState<Tender[]>([]);
 
   useEffect(() => {
-    portalAdmin.summary().then(setSummary).catch(() => {});
     api.listTenders().then(setTenders).catch(() => {});
   }, []);
 
+  // Offers + counts: now, every 30 s, and whenever you come back to the tab.
   useEffect(() => {
+    let alive = true;
+    const refresh = () => {
+      portalAdmin.offers({ status, tender_id: tenderId })
+        .then((r) => alive && setRows(r)).catch(() => alive && setRows((prev) => prev ?? []));
+      portalAdmin.summary(tenderId || undefined).then((s) => alive && setSummary(s)).catch(() => {});
+    };
     setRows(null);
-    portalAdmin.offers({ status, tender_id: tenderId }).then(setRows).catch(() => setRows([]));
+    refresh();
+    const timer = setInterval(refresh, 30000);
+    const onVisible = () => document.visibilityState === "visible" && refresh();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [status, tenderId]);
+
+  const count = (value: string) =>
+    value ? summary?.counts?.[value] ?? 0 : Object.values(summary?.counts ?? {}).reduce((a, b) => a + b, 0);
 
   function setParam(key: string, value: string) {
     const next = new URLSearchParams(params.toString());
@@ -95,6 +112,12 @@ function ReviewQueue() {
               )}
             >
               {t.label}
+              {summary && count(t.value) > 0 && (
+                <span className={cn("ml-1.5 text-[10px] mono px-1.5 py-0.5 rounded-full",
+                  status === t.value ? "bg-accent text-white" : "bg-border text-primary")}>
+                  {count(t.value)}
+                </span>
+              )}
             </button>
           ))}
         </div>

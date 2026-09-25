@@ -412,3 +412,4 @@ class PortalSummary(BaseModel):
     awaiting_review: int
     published_tenders: int
     suppliers: int
+    counts: dict[str, int] = {}  # offers per status (drafts excluded), for the tab counts

@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.deps import get_current_user
+from app.deps import get_current_user, require_admin
 from app.models.price import TenderItem
 from app.models.tender import BidBond, Tender
 from app.models.user import User
@@ -19,6 +19,7 @@ from app.schemas.tender import (
     TenderOut,
     TenderUpdate,
 )
+from app.services import tender_delete
 
 router = APIRouter(
     prefix="/api/tenders",
@@ -85,10 +86,19 @@ def update_tender(
 
 
 @router.delete("/{tender_id}", status_code=204)
-def delete_tender(tender_id: UUID, db: Session = Depends(get_db)):
+def delete_tender(tender_id: UUID, confirm: str = Query(..., description="The tender reference, typed to confirm"),
+                  _admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Permanently delete a tender and everything under it (admins only)."""
     tender = _get_tender(tender_id, db)
-    db.delete(tender)
-    db.commit()
+    if confirm.strip() != tender.reference:
+        raise HTTPException(status_code=422, detail="Type the tender reference exactly to confirm")
+    tender_delete.delete(db, tender)
+
+
+@router.get("/{tender_id}/delete-summary")
+def delete_summary(tender_id: UUID, db: Session = Depends(get_db)) -> dict[str, int]:
+    """What deleting this tender would remove."""
+    return tender_delete.summary(db, _get_tender(tender_id, db))
 
 
 # ---- Bid bonds ----

@@ -17,6 +17,7 @@ DEFAULT_PREFS = {
     "bid_bond_expiry": True,
     "doc_expiry": True,
     "quote_missing": True,
+    "supplier_portal": True,  # new offers, documents and messages from suppliers
 }
 
 DEADLINE_THRESHOLDS = [14, 7, 3, 1]

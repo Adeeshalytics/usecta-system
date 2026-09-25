@@ -17,7 +17,7 @@ from app.models.portal import (
 from app.models.price import ExchangeRate, TenderItem
 from app.models.supplier import Supplier
 from app.models.tender import Tender
-from app.models.user import Notification, User
+from app.models.user import STAFF_ROLES, Notification, User
 from app.schemas.portal import DocumentOut, MessageOut, ReferenceOut, RequirementOut, RequirementStatus
 
 
@@ -194,6 +194,28 @@ def notify_supplier(db: Session, offer: SupplierOffer, title: str, message: str 
     for u in db.query(User).filter(User.supplier_id == offer.supplier_id, User.is_active.is_(True)):
         db.add(Notification(user_id=u.id, type="portal", title=title, message=message,
                             link=f"/supplier/offers/{offer.id}"))
+
+
+STAFF_NOTIFY_TYPE = "supplier_portal"  # staff preference key and notification type
+
+
+def notify_staff(db: Session, title: str, message: str | None = None, link: str | None = None) -> None:
+    """Bell notification for every active staff member who hasn't switched
+    supplier-portal notifications off (Settings)."""
+    for u in db.query(User).filter(User.role.in_(STAFF_ROLES), User.is_active.is_(True)):
+        if (u.notification_prefs or {}).get(STAFF_NOTIFY_TYPE, True) is False:
+            continue
+        db.add(Notification(user_id=u.id, type=STAFF_NOTIFY_TYPE, title=title, message=message, link=link))
+
+
+def notify_staff_about_offer(db: Session, offer: SupplierOffer, what: str, message: str | None = None) -> None:
+    """e.g. "SPMC/03/2026 · Item 3: new offer from Acme Traders"."""
+    ti = db.query(TenderItem).filter(TenderItem.id == offer.tender_item_id).first()
+    t = db.query(Tender).filter(Tender.id == ti.tender_id).first() if ti else None
+    s = db.query(Supplier).filter(Supplier.id == offer.supplier_id).first()
+    where = f"{t.reference} · Item {ti.item_number}" if t and ti and ti.item_number else (t.reference if t else "Offer")
+    notify_staff(db, f"{where}: {what} {s.name if s else 'a supplier'}", message,
+                 f"/supplier-portal/offers/{offer.id}")
 
 
 def missing_fields(offer: SupplierOffer, tender: Tender) -> list[str]:
