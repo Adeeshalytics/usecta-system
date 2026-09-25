@@ -149,12 +149,26 @@ doesn't mean lost data.
 
 ## Updating to a new version
 
-```bash
-cd /opt/usecta && git pull
-docker compose -f docker-compose.prod.yml up -d --build
-```
+**Automatic:** every push to `main` runs `.github/workflows/deploy.yml`: quick checks, then
+GitHub connects to the server and runs `deploy/deploy.sh` (git pull, rebuild, restart, health
+check). Progress is under the repo's **Actions** tab. A failed build leaves the running site as
+it was. Database changes are applied automatically when the backend starts.
 
-Database changes are applied automatically when the backend starts.
+One-time setup:
+
+1. On the server, create a key that can *only* run the deploy script:
+   ```bash
+   ssh-keygen -t ed25519 -N "" -C github-actions-deploy -f ~/ci_deploy_key
+   echo "restrict,command=\"bash $HOME/usecta-app/deploy/deploy.sh\" $(cat ~/ci_deploy_key.pub)" >> ~/.ssh/authorized_keys
+   cat ~/ci_deploy_key                                                   # -> secret DEPLOY_SSH_KEY
+   echo "<SERVER_IP> $(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)"  # -> secret DEPLOY_KNOWN_HOSTS
+   ```
+2. GitHub → repo → Settings → Secrets and variables → Actions → **New repository secret**:
+   `DEPLOY_HOST` (server IP), `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`.
+3. Delete the private key from the server: `rm ~/ci_deploy_key ~/ci_deploy_key.pub`.
+4. Test: repo → Actions → Deploy → **Run workflow**.
+
+**By hand** (same thing): `bash deploy/deploy.sh` in the repo folder on the server.
 
 ## Monitoring
 

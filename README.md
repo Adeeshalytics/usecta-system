@@ -35,6 +35,7 @@ docker compose up --build
 Deployed as one Docker Compose stack (`docker-compose.prod.yml`: PostgreSQL, backend,
 frontend, Caddy for HTTPS) on an Oracle Cloud VM at **https://portal.usecta.com**
 (suppliers: **https://portal.usecta.com/supplier**). Step-by-step: [deploy/DEPLOY.md](deploy/DEPLOY.md).
+Every push to `main` deploys automatically (`.github/workflows/deploy.yml`).
 
 ## Uploaded files
 
