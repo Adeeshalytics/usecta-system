@@ -3,6 +3,13 @@ import { cn } from "@/lib/utils";
 
 export const WEBSITE_URL = "https://usecta.com";
 
+/** Pages on the public website that the portal links to. */
+export const WEBSITE_LINKS = [
+  { href: `${WEBSITE_URL}/about`, label: "About USECTA" },
+  { href: `${WEBSITE_URL}/products`, label: "Products" },
+  { href: `${WEBSITE_URL}/contact`, label: "Contact" },
+];
+
 /** USECTA hexagon logo (public/usecta-logo.png). */
 export function Logo({ size = 32, className }: { size?: number; className?: string }) {
   return (

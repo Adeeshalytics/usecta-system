@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CheckCircle2, FileText, Search, Send, ShieldCheck } from "lucide-react";
 import { getToken, getTokenRole } from "@/lib/api";
-import { Logo, WEBSITE_URL } from "@/components/Brand";
+import { Logo, WEBSITE_URL, WEBSITE_LINKS } from "@/components/Brand";
 
 const STEPS = [
   {
@@ -61,10 +61,19 @@ export default function PortalLanding() {
           upcoming tenders, item by item.
         </p>
         <p className="text-sm text-muted">
-          More about us:{" "}
+          More about us on{" "}
           <a href={WEBSITE_URL} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
             usecta.com
           </a>
+          :{" "}
+          {WEBSITE_LINKS.map((l, i) => (
+            <span key={l.href}>
+              {i > 0 && " · "}
+              <a href={l.href} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
+                {l.label}
+              </a>
+            </span>
+          ))}
         </p>
         <div className="flex justify-center gap-3 pt-2">
           {signedIn ? (

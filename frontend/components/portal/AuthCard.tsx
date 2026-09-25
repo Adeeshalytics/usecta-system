@@ -1,3 +1,5 @@
+import { WEBSITE_URL } from "@/components/Brand";
+
 export default function AuthCard({
   title,
   subtitle,
@@ -14,6 +16,11 @@ export default function AuthCard({
         {subtitle && <p className="text-sm text-muted mt-1">{subtitle}</p>}
       </div>
       <div className="card p-6 space-y-4">{children}</div>
+      <p className="mt-6 text-center text-xs">
+        <a href={WEBSITE_URL} className="text-muted hover:text-accent transition-colors">
+          ← Back to usecta.com
+        </a>
+      </p>
     </div>
   );
 }

@@ -86,6 +86,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
                 </span>
               </span>
             </Link>
+            <WebsiteLink className="hidden sm:inline-flex text-xs mr-auto" />
             {signedIn ? (
               <nav className="flex items-center gap-1 overflow-x-auto">
                 {NAV.map((n) => (
