@@ -84,11 +84,14 @@ def health():
 
 @app.on_event("startup")
 async def _start_fx_updates():
-    """Fetch exchange rates in the background: at start-up if today's are missing,
-    then every few hours. Safe with several workers (one row per currency per day)."""
+    """Fetch exchange rates in the background once a week (checked at start-up and
+    every few hours). "Update now" in Settings fetches on demand. Safe with several
+    workers (one row per currency per day)."""
     if not settings.FX_AUTO_UPDATE:
         return
     import asyncio
+
+    from datetime import timedelta
 
     from app.core.timeutil import now_local
     from app.database import SessionLocal
@@ -97,7 +100,7 @@ async def _start_fx_updates():
     def update_if_stale():
         db = SessionLocal()
         try:
-            if not fx.has_rate_for(db, now_local().date()):
+            if not fx.has_rate_for(db, now_local().date() - timedelta(days=7)):
                 source, day, added = fx.update_rates(db)
                 print(f"[fx] {added} rate(s) for {day} from {source}")
         except Exception as exc:  # offline etc.: try again later

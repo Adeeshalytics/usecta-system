@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Plus, Check } from "lucide-react";
 import type { ItemComparison, QuoteComparison } from "@/lib/types";
 import { useCurrency } from "@/lib/currency";
@@ -12,16 +13,18 @@ export default function ComparisonTable({
   onOpenDrawer,
   onAddQuote,
   onSelectQuote,
+  onSaveNotes,
 }: {
   items: ItemComparison[];
   onOpenDrawer: (item: ItemComparison) => void;
   onAddQuote: (item: ItemComparison) => void;
   onSelectQuote: (quoteId: string) => void;
+  onSaveNotes: (item: ItemComparison, notes: string) => Promise<void>;
 }) {
   const { money } = useCurrency();
   return (
     <div className="card overflow-x-auto">
-      <table className="w-full text-sm min-w-[900px]">
+      <table className="w-full text-sm min-w-[1100px]">
         <thead>
           <tr className="text-left text-muted text-xs uppercase tracking-wide">
             <th className="px-4 py-2.5 font-medium w-10">#</th>
@@ -29,17 +32,19 @@ export default function ComparisonTable({
             <th className="px-4 py-2.5 font-medium">Qty</th>
             <th className="px-4 py-2.5 font-medium">Std</th>
             <th className="px-4 py-2.5 font-medium">Historical Lowest</th>
-            <th className="px-4 py-2.5 font-medium min-w-[320px]">
+            <th className="px-4 py-2.5 font-medium">Previous Tender Lowest</th>
+            <th className="px-4 py-2.5 font-medium min-w-[300px]">
               Trader Quotes
             </th>
-            <th className="px-4 py-2.5 font-medium">Your Bid</th>
             <th className="px-4 py-2.5 font-medium">Status</th>
+            <th className="px-4 py-2.5 font-medium min-w-[180px]">Notes</th>
           </tr>
         </thead>
         <tbody>
           {items.map((it) => {
             const selected = it.quotes.find((q) => q.selected);
             const itemStatus = selected?.status ?? "no_history";
+            const prev = it.previous_tender_lowest;
             return (
               <tr key={it.tender_item_id} className="border-t border-border align-top">
                 <td className="px-4 py-3 text-muted mono">
@@ -61,18 +66,35 @@ export default function ComparisonTable({
                       onClick={() => onOpenDrawer(it)}
                       className="text-left group"
                     >
-                      <div className="mono text-success group-hover:underline">
+                      <div className="mono text-success group-hover:underline whitespace-nowrap">
                         {it.lowest_price_detail?.price_original != null
                           ? formatMoney(it.lowest_price_detail.price_original, it.lowest_price_detail.currency ?? "")
                           : money(it.historical_lowest)}
                       </div>
                       <div className="text-[11px] text-muted">
                         {it.historical_records} rec ·{" "}
-                        {it.lowest_price_detail?.local_agent_name ?? "—"}
+                        {it.lowest_price_detail?.tender_reference ?? "—"}
                       </div>
                     </button>
                   ) : (
                     <span className="text-muted text-xs">No history</span>
+                  )}
+                </td>
+                <td className="px-4 py-3">
+                  {prev ? (
+                    <div>
+                      <div className="mono text-primary whitespace-nowrap">
+                        {prev.price_original != null
+                          ? formatMoney(prev.price_original, prev.currency ?? "")
+                          : money(prev.price_lkr)}
+                      </div>
+                      <div className="text-[11px] text-muted">
+                        {prev.tender_reference}
+                        {prev.local_agent_name ? ` · ${prev.local_agent_name}` : ""}
+                      </div>
+                    </div>
+                  ) : (
+                    <span className="text-muted text-xs">—</span>
                   )}
                 </td>
                 <td className="px-4 py-3">
@@ -97,16 +119,10 @@ export default function ComparisonTable({
                   </div>
                 </td>
                 <td className="px-4 py-3">
-                  {selected ? (
-                    <span className="mono text-primary">
-                      {money(it.selected_bid_price_lkr)}
-                    </span>
-                  ) : (
-                    <span className="text-muted text-xs">—</span>
-                  )}
+                  <TrafficLight status={itemStatus} showLabel />
                 </td>
                 <td className="px-4 py-3">
-                  <TrafficLight status={itemStatus} showLabel />
+                  <NotesCell value={it.notes} onSave={(v) => onSaveNotes(it, v)} />
                 </td>
               </tr>
             );
@@ -126,9 +142,8 @@ function QuoteRow({
   lowest: number | null;
   onSelect: () => void;
 }) {
-  const { money } = useCurrency();
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2" title={q.notes ?? undefined}>
       <button
         onClick={onSelect}
         title={q.selected ? "Selected" : "Select this trader"}
@@ -140,22 +155,77 @@ function QuoteRow({
       >
         {q.selected && <Check size={11} className="text-white" />}
       </button>
-      <div className="w-28 shrink-0">
-        <div className="mono text-xs text-primary truncate">
+      <div className="w-32 shrink-0">
+        <div className="text-xs text-primary truncate">
           {q.trader_name ?? "—"}
         </div>
         <div className="mono text-[11px] text-muted">
-          {money(q.your_bid_price_lkr ?? q.unit_price_lkr)}
+          {formatMoney(q.unit_price, q.currency)}
         </div>
       </div>
       <div className="flex-1 min-w-[60px]">
-        <PriceBar
-          price={q.your_bid_price_lkr ?? q.unit_price_lkr}
-          lowest={lowest}
-          status={q.status}
-        />
+        <PriceBar price={q.unit_price_lkr} lowest={lowest} status={q.status} />
       </div>
       <TrafficLight status={q.status} />
     </div>
+  );
+}
+
+/** Click to edit; saves on Enter or when the box loses focus. */
+function NotesCell({ value, onSave }: { value: string | null; onSave: (v: string) => Promise<void> }) {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(value ?? "");
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    setEditing(false);
+    if (text.trim() === (value ?? "")) return;
+    setSaving(true);
+    try {
+      await onSave(text);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (editing) {
+    return (
+      <textarea
+        autoFocus
+        rows={3}
+        className="input text-xs"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={save}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            save();
+          }
+          if (e.key === "Escape") {
+            setText(value ?? "");
+            setEditing(false);
+          }
+        }}
+      />
+    );
+  }
+  return (
+    <button
+      onClick={() => {
+        setText(value ?? "");
+        setEditing(true);
+      }}
+      className="text-left text-xs w-full min-h-[1.5rem] whitespace-pre-line hover:text-accent"
+      title="Click to edit"
+    >
+      {saving ? (
+        <span className="text-muted">Saving…</span>
+      ) : value ? (
+        <span className="text-primary">{value}</span>
+      ) : (
+        <span className="text-muted">+ Add note</span>
+      )}
+    </button>
   );
 }

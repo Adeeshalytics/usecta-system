@@ -142,7 +142,7 @@ export default function SettingsPage() {
               Exchange rates (→ LKR)
             </h2>
             <p className="text-[11px] text-muted max-w-md">
-              Updated automatically every day from the internet (market rates). A rate you
+              Updated automatically every week from the internet (market rates). A rate you
               add by hand, e.g. your bank&apos;s, replaces the automatic one for that date.
             </p>
           </div>

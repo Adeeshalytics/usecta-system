@@ -1,3 +1,4 @@
+from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
@@ -6,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.deps import get_current_user
 from app.models.item import Item
-from app.models.price import TenderItem, TraderQuote
+from app.models.price import HistoricalPrice, LocalAgent, TenderItem, TraderQuote
 from app.models.tender import Tender
 from app.models.trader import Trader
 from app.schemas.workspace import (
@@ -16,13 +17,14 @@ from app.schemas.workspace import (
     QuoteCreate,
     QuoteOut,
     TenderItemCreate,
+    TenderItemNotes,
     TenderItemOut,
     UploadItemsResponse,
 )
 from app.services.benchmarks import get_price_stats_bulk
 from app.services.currency import convert_to_lkr
-from app.services.entities import resolve_item
-from app.services.price_calculator import calculate_bid_price, price_vs_historical
+from app.services.entities import get_or_create_trader, resolve_item
+from app.services.price_calculator import price_vs_historical
 
 router = APIRouter(
     prefix="/api",
@@ -96,6 +98,21 @@ def delete_item(tender_id: UUID, item_id: UUID, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Tender item not found")
     db.delete(ti)
     db.commit()
+
+
+@router.patch("/tenders/{tender_id}/items/{item_id}/notes", response_model=TenderItemOut)
+def update_item_notes(tender_id: UUID, item_id: UUID, body: TenderItemNotes, db: Session = Depends(get_db)):
+    ti = (
+        db.query(TenderItem)
+        .filter(TenderItem.id == item_id, TenderItem.tender_id == tender_id)
+        .first()
+    )
+    if not ti:
+        raise HTTPException(status_code=404, detail="Tender item not found")
+    ti.notes = (body.notes or "").strip() or None
+    db.commit()
+    db.refresh(ti)
+    return ti
 
 
 @router.post(
@@ -186,35 +203,22 @@ def add_quote(
         raise HTTPException(status_code=404, detail="Tender item not found")
 
     price_lkr, rate = convert_to_lkr(db, float(body.unit_price), body.currency)
-    margin = float(body.your_margin_pct) if body.your_margin_pct is not None else 15.0
-    freight = float(body.freight_estimate_lkr or 0)
-    duty = float(body.customs_duty_pct or 0)
-
-    bid_price = None
-    if rate is not None:
-        calc = calculate_bid_price(
-            supplier_price=float(body.unit_price),
-            exchange_rate=rate,
-            freight_lkr=freight,
-            customs_duty_pct=duty,
-            agent_margin_pct=margin,
-        )
-        bid_price = calc["bid_price_lkr"]
+    trader_id = body.trader_id
+    if trader_id is None and body.trader_name:
+        # Typed name: reuse the trader if it exists (any case), else add it.
+        trader = get_or_create_trader(db, body.trader_name)
+        trader_id = trader.id if trader else None
 
     quote = TraderQuote(
         tender_item_id=body.tender_item_id,
-        trader_id=body.trader_id,
+        trader_id=trader_id,
         unit_price=body.unit_price,
         currency=body.currency.upper(),
         unit_price_lkr=price_lkr,
         exchange_rate_used=rate,
         quote_date=body.quote_date,
         valid_until=body.valid_until,
-        your_margin_pct=body.your_margin_pct,
-        your_bid_price_lkr=bid_price,
-        freight_estimate_lkr=body.freight_estimate_lkr,
-        customs_duty_pct=body.customs_duty_pct,
-        notes=body.notes,
+        notes=(body.notes or "").strip() or None,
     )
     db.add(quote)
     if ti.status == "pending":
@@ -263,6 +267,7 @@ def comparison(tender_id: UUID, db: Session = Depends(get_db)):
     )
     item_ids = [ti.item_id for ti in items if ti.item_id]
     stats = get_price_stats_bulk(db, item_ids)
+    previous = _previous_tender_lowest(db, tender, item_ids)
 
     # Trader name lookup.
     trader_ids = set()
@@ -290,17 +295,15 @@ def comparison(tender_id: UUID, db: Session = Depends(get_db)):
         lowest = st["lowest"] if st else None
 
         q_out: list[QuoteComparison] = []
-        selected_bid = None
+        selected_price = None
         for q in quotes_by_item[ti.id]:
-            bid = float(q.your_bid_price_lkr) if q.your_bid_price_lkr is not None else (
-                float(q.unit_price_lkr) if q.unit_price_lkr is not None else None
-            )
-            cmp = price_vs_historical(bid, lowest) if bid is not None else {
+            price = float(q.unit_price_lkr) if q.unit_price_lkr is not None else None
+            cmp = price_vs_historical(price, lowest) if price is not None else {
                 "status": "no_history",
                 "diff_pct": None,
             }
             if q.selected:
-                selected_bid = bid
+                selected_price = price
             q_out.append(
                 QuoteComparison(
                     id=q.id,
@@ -308,16 +311,11 @@ def comparison(tender_id: UUID, db: Session = Depends(get_db)):
                     trader_name=traders.get(q.trader_id),
                     unit_price=float(q.unit_price),
                     currency=q.currency,
-                    unit_price_lkr=float(q.unit_price_lkr)
-                    if q.unit_price_lkr is not None
-                    else None,
-                    your_bid_price_lkr=bid,
-                    your_margin_pct=float(q.your_margin_pct)
-                    if q.your_margin_pct is not None
-                    else None,
+                    unit_price_lkr=price,
                     selected=q.selected,
                     status=cmp["status"],
                     diff_pct=cmp["diff_pct"],
+                    notes=q.notes,
                 )
             )
 
@@ -325,8 +323,8 @@ def comparison(tender_id: UUID, db: Session = Depends(get_db)):
             ready += 1
         elif not quotes_by_item[ti.id]:
             pending += 1
-        if selected_bid is not None:
-            item_status = price_vs_historical(selected_bid, lowest)["status"]
+        if selected_price is not None:
+            item_status = price_vs_historical(selected_price, lowest)["status"]
             if item_status == "red":
                 flagged += 1
 
@@ -345,8 +343,9 @@ def comparison(tender_id: UUID, db: Session = Depends(get_db)):
                 historical_highest=st["highest"] if st else None,
                 historical_records=st["records"] if st else 0,
                 lowest_price_detail=st["lowest_price_detail"] if st else None,
+                previous_tender_lowest=previous.get(ti.item_id),
+                notes=ti.notes,
                 quotes=q_out,
-                selected_bid_price_lkr=selected_bid,
             )
         )
 
@@ -361,6 +360,37 @@ def comparison(tender_id: UUID, db: Session = Depends(get_db)):
             "flagged": flagged,
         },
     )
+
+
+def _previous_tender_lowest(db: Session, tender: Tender, item_ids: list) -> dict:
+    """item_id -> the lowest bid in the most recent earlier tender that priced it."""
+    if not item_ids:
+        return {}
+    q = (
+        db.query(HistoricalPrice, Tender, LocalAgent)
+        .join(Tender, Tender.id == HistoricalPrice.tender_id)
+        .outerjoin(LocalAgent, LocalAgent.id == HistoricalPrice.local_agent_id)
+        .filter(HistoricalPrice.item_id.in_(item_ids), HistoricalPrice.unit_price_lkr.isnot(None),
+                Tender.id != tender.id)
+    )
+    if tender.closing_date:
+        q = q.filter(Tender.closing_date < tender.closing_date)
+    latest: dict = {}  # item_id -> (tender sort key, lowest row)
+    for hp, t, agent in q:
+        key = (t.closing_date or datetime.min, t.reference)
+        cur = latest.get(hp.item_id)
+        if cur is None or key > cur[0] or (key == cur[0] and hp.unit_price_lkr < cur[1][0].unit_price_lkr):
+            latest[hp.item_id] = (key, (hp, t, agent))
+    return {
+        item_id: {
+            "tender_reference": t.reference,
+            "price_original": float(hp.unit_price) if hp.unit_price is not None else None,
+            "currency": hp.currency,
+            "price_lkr": float(hp.unit_price_lkr),
+            "local_agent_name": agent.name if agent else hp.local_agent_raw,
+        }
+        for item_id, (_, (hp, t, agent)) in latest.items()
+    }
 
 
 def _num(v):

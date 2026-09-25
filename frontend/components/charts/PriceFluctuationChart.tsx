@@ -14,9 +14,11 @@ import { api } from "@/lib/api";
 import type { PriceTrends } from "@/lib/types";
 import { useCurrency } from "@/lib/currency";
 import { fitAxis } from "@/lib/chart";
+import { useChartColors } from "@/lib/theme";
 
 export default function PriceFluctuationChart() {
   const { ccy } = useCurrency();
+  const c = useChartColors();
   const [data, setData] = useState<PriceTrends | null>(null);
   const [selected, setSelected] = useState<string>("");
   const [loading, setLoading] = useState(true);
@@ -122,16 +124,16 @@ export default function PriceFluctuationChart() {
 
       <ResponsiveContainer width="100%" height={260}>
         <LineChart data={chartData} margin={{ top: 5, right: 10, bottom: 5, left: 0 }}>
-          <CartesianGrid stroke="#2A2D3A" strokeDasharray="3 3" />
+          <CartesianGrid stroke={c.grid} strokeDasharray="3 3" />
           <XAxis
             dataKey="tender"
-            tick={{ fill: "#6B7280", fontSize: 12 }}
-            axisLine={{ stroke: "#2A2D3A" }}
+            tick={{ fill: c.axis, fontSize: 12 }}
+            axisLine={{ stroke: c.grid }}
             tickLine={false}
           />
           <YAxis
-            tick={{ fill: "#6B7280", fontSize: 12 }}
-            axisLine={{ stroke: "#2A2D3A" }}
+            tick={{ fill: c.axis, fontSize: 12 }}
+            axisLine={{ stroke: c.grid }}
             tickLine={false}
             width={80}
             domain={axis.domain}
@@ -140,19 +142,19 @@ export default function PriceFluctuationChart() {
           />
           <Tooltip
             contentStyle={{
-              background: "#1A1D27",
-              border: "1px solid #2A2D3A",
+              background: c.tooltipBg,
+              border: `1px solid ${c.grid}`,
               borderRadius: 8,
-              color: "#F9FAFB",
+              color: c.tooltipText,
             }}
             formatter={(v: number) => [fmt(v), "Lowest"]}
           />
           <Line
             type="monotone"
             dataKey="lowest"
-            stroke="#3B82F6"
+            stroke={c.line}
             strokeWidth={2}
-            dot={{ fill: "#3B82F6", r: 4 }}
+            dot={{ fill: c.line, r: 4 }}
             activeDot={{ r: 6 }}
             connectNulls
           />

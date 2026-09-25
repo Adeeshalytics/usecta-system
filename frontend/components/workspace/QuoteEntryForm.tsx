@@ -20,12 +20,10 @@ export default function QuoteEntryForm({
 }) {
   const [traders, setTraders] = useState<Trader[]>([]);
   const [form, setForm] = useState({
-    trader_id: "",
+    trader: "",
     unit_price: "",
     currency: "USD",
-    your_margin_pct: "15",
-    freight_estimate_lkr: "",
-    customs_duty_pct: "",
+    notes: "",
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,9 +32,13 @@ export default function QuoteEntryForm({
     api.listTraders().then(setTraders).catch(() => setTraders([]));
   }, []);
 
-  function set(k: string, v: string) {
+  function set(k: keyof typeof form, v: string) {
     setForm((f) => ({ ...f, [k]: v }));
   }
+
+  // A name picked from the list (any case) uses that trader; anything else is a new trader.
+  const typed = form.trader.trim();
+  const known = traders.find((t) => t.company_name.toLowerCase() === typed.toLowerCase());
 
   async function save() {
     if (!form.unit_price) {
@@ -48,18 +50,11 @@ export default function QuoteEntryForm({
     try {
       await api.addQuote(tenderId, {
         tender_item_id: item.tender_item_id,
-        trader_id: form.trader_id || null,
+        trader_id: known?.id ?? null,
+        trader_name: known ? null : typed || null,
         unit_price: parseFloat(form.unit_price),
         currency: form.currency,
-        your_margin_pct: form.your_margin_pct
-          ? parseFloat(form.your_margin_pct)
-          : null,
-        freight_estimate_lkr: form.freight_estimate_lkr
-          ? parseFloat(form.freight_estimate_lkr)
-          : null,
-        customs_duty_pct: form.customs_duty_pct
-          ? parseFloat(form.customs_duty_pct)
-          : null,
+        notes: form.notes.trim() || null,
       });
       onSaved();
     } catch (err) {
@@ -84,18 +79,24 @@ export default function QuoteEntryForm({
         <div className="p-5 space-y-4">
           <div>
             <label className="label">Trader</label>
-            <select
+            <input
               className="input"
-              value={form.trader_id}
-              onChange={(e) => set("trader_id", e.target.value)}
-            >
-              <option value="">— Select trader (optional) —</option>
+              list="trader-names"
+              value={form.trader}
+              onChange={(e) => set("trader", e.target.value)}
+              placeholder="Type a name or pick from the list"
+              autoFocus
+            />
+            <datalist id="trader-names">
               {traders.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.company_name}
-                </option>
+                <option key={t.id} value={t.company_name} />
               ))}
-            </select>
+            </datalist>
+            {typed && !known && (
+              <p className="text-[11px] text-muted mt-1">
+                New trader: &ldquo;{typed}&rdquo; will be added to Traders.
+              </p>
+            )}
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
@@ -123,43 +124,16 @@ export default function QuoteEntryForm({
               </select>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-4">
-            <div>
-              <label className="label">Margin %</label>
-              <input
-                className="input mono"
-                type="number"
-                step="any"
-                value={form.your_margin_pct}
-                onChange={(e) => set("your_margin_pct", e.target.value)}
-              />
-            </div>
-            <div>
-              <label className="label">Freight LKR</label>
-              <input
-                className="input mono"
-                type="number"
-                step="any"
-                value={form.freight_estimate_lkr}
-                onChange={(e) => set("freight_estimate_lkr", e.target.value)}
-              />
-            </div>
-            <div>
-              <label className="label">Duty %</label>
-              <input
-                className="input mono"
-                type="number"
-                step="any"
-                value={form.customs_duty_pct}
-                onChange={(e) => set("customs_duty_pct", e.target.value)}
-              />
-            </div>
+          <div>
+            <label className="label">Notes</label>
+            <textarea
+              className="input"
+              rows={2}
+              value={form.notes}
+              onChange={(e) => set("notes", e.target.value)}
+              placeholder="e.g. manufacturer, lead time, validity"
+            />
           </div>
-          <p className="text-[11px] text-muted">
-            Bid price is computed in LKR using the latest exchange rate for the
-            chosen currency. Add rates in Settings if a foreign-currency quote
-            shows no LKR value.
-          </p>
           {error && <div className="text-sm text-danger">{error}</div>}
         </div>
         <div className="flex gap-3 px-5 py-3 border-t border-border">

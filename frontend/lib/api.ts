@@ -381,17 +381,21 @@ export const api = {
     body: {
       tender_item_id: string;
       trader_id?: string | null;
+      trader_name?: string | null; // a trader not in the list yet
       unit_price: number;
       currency: string;
       quote_date?: string | null;
-      your_margin_pct?: number | null;
-      freight_estimate_lkr?: number | null;
-      customs_duty_pct?: number | null;
+      notes?: string | null;
     }
   ) =>
     request(`/api/workspace/${tenderId}/quotes`, {
       method: "POST",
       body: JSON.stringify(body),
+    }),
+  updateItemNotes: (tenderId: string, itemId: string, notes: string) =>
+    request(`/api/tenders/${tenderId}/items/${itemId}/notes`, {
+      method: "PATCH",
+      body: JSON.stringify({ notes }),
     }),
   selectQuote: (tenderId: string, quoteId: string) =>
     request(`/api/workspace/${tenderId}/quotes/${quoteId}/select`, {

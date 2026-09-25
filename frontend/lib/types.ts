@@ -180,11 +180,19 @@ export interface QuoteComparison {
   unit_price: number;
   currency: string;
   unit_price_lkr: number | null;
-  your_bid_price_lkr: number | null;
-  your_margin_pct: number | null;
   selected: boolean;
-  status: "green" | "amber" | "red" | "no_history";
+  status: "green" | "amber" | "red" | "no_history"; // trader price vs historical lowest
   diff_pct: number | null;
+  notes: string | null;
+}
+
+/** Lowest bid in the most recent earlier SPMC tender for an item. */
+export interface PreviousTenderLowest {
+  tender_reference: string;
+  price_original: number | null;
+  currency: string | null;
+  price_lkr: number;
+  local_agent_name: string | null;
 }
 
 export interface ItemComparison {
@@ -201,8 +209,9 @@ export interface ItemComparison {
   historical_highest: number | null;
   historical_records: number;
   lowest_price_detail: LowestPriceDetail | null;
+  previous_tender_lowest: PreviousTenderLowest | null;
+  notes: string | null;
   quotes: QuoteComparison[];
-  selected_bid_price_lkr: number | null;
 }
 
 export interface ComparisonResponse {

@@ -9,6 +9,7 @@ import { portal, type PortalMe } from "@/lib/portal";
 import { cn } from "@/lib/utils";
 import NotificationBell from "./NotificationBell";
 import { Logo, WebsiteLink } from "@/components/Brand";
+import ThemeToggle from "@/components/ThemeToggle";
 
 // Pages a visitor can open without signing in.
 const PUBLIC = [
@@ -102,6 +103,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
                   </Link>
                 ))}
                 <NotificationBell />
+                <ThemeToggle />
                 <button
                   onClick={signOut}
                   className="ml-2 p-2 text-muted hover:text-primary"
@@ -111,7 +113,8 @@ export default function PortalShell({ children }: { children: React.ReactNode })
                 </button>
               </nav>
             ) : (
-              <div className="flex gap-2">
+              <div className="flex items-center gap-2">
+                <ThemeToggle />
                 <Link href="/supplier/login" className="btn-ghost">
                   Sign in
                 </Link>

@@ -7,6 +7,7 @@ import { api, clearTokens } from "@/lib/api";
 import type { User } from "@/lib/types";
 import { useCurrency, type Ccy } from "@/lib/currency";
 import NotificationPanel from "./NotificationPanel";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export default function TopBar() {
   const router = useRouter();
@@ -34,6 +35,7 @@ export default function TopBar() {
       </div>
       <div className="flex items-center gap-4">
         <CurrencySwitcher />
+        <ThemeToggle />
         <NotificationPanel />
         <div className="flex items-center gap-3">
           <div className="text-right leading-tight">

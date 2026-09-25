@@ -33,6 +33,10 @@ class TenderItemOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class TenderItemNotes(BaseModel):
+    notes: str | None = None
+
+
 class UploadItemsResponse(BaseModel):
     added: int
     matched: int
@@ -45,13 +49,12 @@ class UploadItemsResponse(BaseModel):
 class QuoteCreate(BaseModel):
     tender_item_id: UUID
     trader_id: UUID | None = None
+    # A trader not in the list yet: typed by name, added to Traders on save.
+    trader_name: str | None = None
     unit_price: Decimal
     currency: str = "USD"
     quote_date: date | None = None
     valid_until: date | None = None
-    your_margin_pct: Decimal | None = None
-    freight_estimate_lkr: Decimal | None = None
-    customs_duty_pct: Decimal | None = None
     notes: str | None = None
 
 
@@ -85,11 +88,10 @@ class QuoteComparison(BaseModel):
     unit_price: float
     currency: str
     unit_price_lkr: float | None
-    your_bid_price_lkr: float | None
-    your_margin_pct: float | None
     selected: bool
-    status: str  # green / amber / red / no_history (bid vs historical lowest)
+    status: str  # green / amber / red / no_history (trader price vs historical lowest)
     diff_pct: float | None
+    notes: str | None = None
 
 
 class ItemComparison(BaseModel):
@@ -106,8 +108,10 @@ class ItemComparison(BaseModel):
     historical_highest: float | None
     historical_records: int
     lowest_price_detail: dict | None
+    # Lowest bid in the most recent earlier SPMC tender for this item.
+    previous_tender_lowest: dict | None = None
+    notes: str | None = None
     quotes: list[QuoteComparison]
-    selected_bid_price_lkr: float | None
 
 
 class ComparisonResponse(BaseModel):

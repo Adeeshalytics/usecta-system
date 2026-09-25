@@ -62,7 +62,7 @@ def add_rate(body: ExchangeRateCreate, db: Session = Depends(get_db)):
 
 @router.post("/refresh", response_model=RefreshResult)
 def refresh_rates(db: Session = Depends(get_db)):
-    """Fetch today's rates from the internet now (also runs daily on its own)."""
+    """Fetch today's rates from the internet now (also runs weekly on its own)."""
     try:
         source, day, added = fx.update_rates(db)
     except RuntimeError as exc:

@@ -17,6 +17,7 @@ import type {
   OutcomeSummary,
 } from "@/lib/types";
 import EmptyState from "@/components/shared/EmptyState";
+import { useChartColors } from "@/lib/theme";
 
 const OUTCOME_COLORS: Record<string, string> = {
   Won: "#22C55E",
@@ -27,6 +28,7 @@ const OUTCOME_COLORS: Record<string, string> = {
 };
 
 export default function AnalyticsPage() {
+  const chart = useChartColors();
   const [overview, setOverview] = useState<AnalyticsOverview | null>(null);
   const [matrix, setMatrix] = useState<CompetitorMatrix | null>(null);
   const [wl, setWl] = useState<OutcomeSummary | null>(null);
@@ -114,24 +116,24 @@ export default function AnalyticsPage() {
               <BarChart data={wlData}>
                 <XAxis
                   dataKey="name"
-                  tick={{ fill: "#6B7280", fontSize: 12 }}
-                  axisLine={{ stroke: "#2A2D3A" }}
+                  tick={{ fill: chart.axis, fontSize: 12 }}
+                  axisLine={{ stroke: chart.grid }}
                   tickLine={false}
                 />
                 <YAxis
                   allowDecimals={false}
-                  tick={{ fill: "#6B7280", fontSize: 12 }}
-                  axisLine={{ stroke: "#2A2D3A" }}
+                  tick={{ fill: chart.axis, fontSize: 12 }}
+                  axisLine={{ stroke: chart.grid }}
                   tickLine={false}
                 />
                 <Tooltip
                   contentStyle={{
-                    background: "#1A1D27",
-                    border: "1px solid #2A2D3A",
+                    background: chart.tooltipBg,
+                    border: `1px solid ${chart.grid}`,
                     borderRadius: 8,
-                    color: "#F9FAFB",
+                    color: chart.tooltipText,
                   }}
-                  cursor={{ fill: "#2A2D3A55" }}
+                  cursor={{ fill: chart.grid, fillOpacity: 0.4 }}
                 />
                 <Bar dataKey="value" radius={[4, 4, 0, 0]}>
                   {wlData.map((d) => (

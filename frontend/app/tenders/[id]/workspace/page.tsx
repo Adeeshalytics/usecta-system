@@ -115,6 +115,10 @@ export default function WorkspacePage() {
             await api.selectQuote(id, quoteId);
             load();
           }}
+          onSaveNotes={async (item, notes) => {
+            await api.updateItemNotes(id, item.tender_item_id, notes);
+            load();
+          }}
         />
       )}
 

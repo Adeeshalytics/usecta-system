@@ -13,6 +13,7 @@ import {
 import type { PriceHistoryRow } from "@/lib/types";
 import { useCurrency } from "@/lib/currency";
 import { fitAxis } from "@/lib/chart";
+import { useChartColors } from "@/lib/theme";
 
 const COLORS = [
   "#3B82F6",
@@ -27,6 +28,7 @@ const COLORS = [
 /** Pivots price history into one line series per local agent, x = tender. */
 export default function PriceTrendChart({ rows }: { rows: PriceHistoryRow[] }) {
   const { ccy, rate } = useCurrency();
+  const c = useChartColors();
   const conv = (lkr: number) => (ccy === "USD" ? lkr / rate : lkr);
   const priced = rows.filter((r) => r.unit_price_lkr != null);
   if (priced.length === 0) {
@@ -68,10 +70,10 @@ export default function PriceTrendChart({ rows }: { rows: PriceHistoryRow[] }) {
   return (
     <ResponsiveContainer width="100%" height={320}>
       <LineChart data={data} margin={{ top: 8, right: 16, bottom: 8, left: 8 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#2A2D3A" />
-        <XAxis dataKey="tender" stroke="#6B7280" fontSize={12} />
+        <CartesianGrid strokeDasharray="3 3" stroke={c.grid} />
+        <XAxis dataKey="tender" stroke={c.axis} fontSize={12} />
         <YAxis
-          stroke="#6B7280"
+          stroke={c.axis}
           fontSize={12}
           width={80}
           domain={axis.domain}
@@ -80,12 +82,12 @@ export default function PriceTrendChart({ rows }: { rows: PriceHistoryRow[] }) {
         />
         <Tooltip
           contentStyle={{
-            background: "#1A1D27",
-            border: "1px solid #2A2D3A",
+            background: c.tooltipBg,
+            border: `1px solid ${c.grid}`,
             borderRadius: 8,
             fontSize: 12,
           }}
-          labelStyle={{ color: "#F9FAFB" }}
+          labelStyle={{ color: c.tooltipText }}
         />
         <Legend wrapperStyle={{ fontSize: 12 }} />
         {agents.map((a, i) => (

@@ -7,16 +7,17 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      // Light / dark palettes are CSS variables in app/globals.css.
       colors: {
-        bg: "#0F1117",
-        surface: "#1A1D27",
-        border: "#2A2D3A",
-        accent: "#3B82F6",
-        success: "#22C55E",
-        warning: "#F59E0B",
-        danger: "#EF4444",
-        muted: "#6B7280",
-        primary: "#F9FAFB",
+        bg: "rgb(var(--c-bg) / <alpha-value>)",
+        surface: "rgb(var(--c-surface) / <alpha-value>)",
+        border: "rgb(var(--c-border) / <alpha-value>)",
+        accent: "rgb(var(--c-accent) / <alpha-value>)",
+        success: "rgb(var(--c-success) / <alpha-value>)",
+        warning: "rgb(var(--c-warning) / <alpha-value>)",
+        danger: "rgb(var(--c-danger) / <alpha-value>)",
+        muted: "rgb(var(--c-muted) / <alpha-value>)",
+        primary: "rgb(var(--c-primary) / <alpha-value>)",
       },
       fontFamily: {
         sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],

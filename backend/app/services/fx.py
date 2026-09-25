@@ -1,6 +1,6 @@
 """Exchange rates to LKR from free public sources (no API key).
 
-Rates are market mid-rates, fetched once a day in the background and on demand
+Rates are market mid-rates, fetched once a week in the background and on demand
 from Settings. A rate someone entered by hand for a date is never overwritten.
 """
 import json

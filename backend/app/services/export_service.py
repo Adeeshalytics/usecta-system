@@ -34,8 +34,8 @@ def bid_schedule(db: Session, tender: Tender) -> BytesIO:
     ws.title = "Bid Schedule"
     _header(
         ws,
-        ["#", "Item", "Qty", "Unit", "Standard", "Trader", "Bid Price (LKR)",
-         "Historical Lowest (LKR)", "Diff %", "Status"],
+        ["#", "Item", "Qty", "Unit", "Standard", "Selected trader", "Trader price",
+         "Trader price (LKR)", "Historical Lowest (LKR)", "Diff %", "Status", "Notes"],
     )
 
     items = (
@@ -54,8 +54,10 @@ def bid_schedule(db: Session, tender: Tender) -> BytesIO:
         )
         trader_name = ""
         bid = None
+        quoted = ""
         if sel:
-            bid = float(sel.your_bid_price_lkr) if sel.your_bid_price_lkr is not None else None
+            bid = float(sel.unit_price_lkr) if sel.unit_price_lkr is not None else None
+            quoted = f"{sel.currency} {float(sel.unit_price):,.2f}"
             if sel.trader_id:
                 tr = db.query(Trader).filter(Trader.id == sel.trader_id).first()
                 trader_name = tr.company_name if tr else ""
@@ -73,10 +75,12 @@ def bid_schedule(db: Session, tender: Tender) -> BytesIO:
                 ti.unit,
                 ti.standard,
                 trader_name,
+                quoted,
                 bid,
                 lowest,
                 diff,
                 status,
+                ti.notes,
             ]
         )
     return _wb_to_bytes(wb)
