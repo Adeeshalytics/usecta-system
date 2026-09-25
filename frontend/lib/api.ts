@@ -8,6 +8,7 @@ import type {
   CompanyType,
   CompetitorMatrix,
   ComparisonResponse,
+  ImportPreview,
   DeadlineEvent,
   DocumentGrid,
   ExchangeRate,
@@ -366,13 +367,16 @@ export const api = {
     request<void>(`/api/tenders/${tenderId}/items/${itemId}`, {
       method: "DELETE",
     }),
-  uploadItems: (tenderId: string, file: File) => {
+  /** Item list (CSV / Excel): preview saves nothing; import adds / updates items. */
+  previewItemList: (tenderId: string, file: File) => {
     const fd = new FormData();
     fd.append("file", file);
-    return request<{ added: number; matched: number; unmatched: number }>(
-      `/api/tenders/${tenderId}/upload-items`,
-      { method: "POST", body: fd }
-    );
+    return request<ImportPreview>(`/api/tenders/${tenderId}/items/preview`, { method: "POST", body: fd });
+  },
+  importItemList: (tenderId: string, file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return request<ImportPreview>(`/api/tenders/${tenderId}/items/import`, { method: "POST", body: fd });
   },
   comparison: (tenderId: string) =>
     request<ComparisonResponse>(`/api/workspace/${tenderId}/comparison`),

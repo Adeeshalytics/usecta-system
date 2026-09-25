@@ -11,6 +11,7 @@ from app.models.tender import Tender
 from app.models.trader import Trader
 from app.schemas.workspace import (
     ComparisonResponse,
+    ImportPreview,
     ItemComparison,
     QuoteComparison,
     QuoteCreate,
@@ -20,6 +21,7 @@ from app.schemas.workspace import (
     TenderItemOut,
     UploadItemsResponse,
 )
+from app.services import item_import
 from app.services.benchmarks import get_price_stats_bulk, previous_tender_lowest
 from app.services.currency import convert_to_lkr
 from app.services.entities import get_or_create_trader, resolve_item
@@ -112,6 +114,21 @@ def update_item_notes(tender_id: UUID, item_id: UUID, body: TenderItemNotes, db:
     db.commit()
     db.refresh(ti)
     return ti
+
+
+@router.post("/tenders/{tender_id}/items/preview", response_model=ImportPreview)
+async def preview_item_list(tender_id: UUID, file: UploadFile = File(...), db: Session = Depends(get_db)):
+    """Read an item list (CSV / Excel) and show what would be imported. Saves nothing."""
+    tender = _get_tender(tender_id, db)
+    return item_import.parse(db, tender, file.filename or "", await file.read())
+
+
+@router.post("/tenders/{tender_id}/items/import", response_model=ImportPreview)
+async def import_item_list(tender_id: UUID, file: UploadFile = File(...), db: Session = Depends(get_db)):
+    """Import an item list: new item numbers are added, existing ones updated."""
+    tender = _get_tender(tender_id, db)
+    preview = item_import.parse(db, tender, file.filename or "", await file.read())
+    return item_import.apply(db, tender, preview)
 
 
 @router.post(

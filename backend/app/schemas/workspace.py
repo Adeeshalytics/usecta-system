@@ -2,6 +2,8 @@ from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
 
+from typing import Literal
+
 from pydantic import BaseModel
 
 
@@ -35,6 +37,31 @@ class TenderItemOut(BaseModel):
 
 class TenderItemNotes(BaseModel):
     notes: str | None = None
+
+
+class ImportRow(BaseModel):
+    row: int  # line in the file (1 = first item row)
+    item_number: int
+    item: str
+    quantity: float | None
+    unit: str | None
+    specification: str | None
+    tender_sample: str | None
+    bid_bond: float | None  # LKR
+    matched_item: str | None  # Item Master entry used for price history
+    action: Literal["add", "update"]  # update = this item number is already in the tender
+    warnings: list[str] = []
+
+
+class ImportPreview(BaseModel):
+    columns: dict[str, str]  # field -> heading found in the file
+    ignored_columns: list[str]
+    rows: list[ImportRow]
+    adds: int
+    updates: int
+    with_bid_bond: int
+    with_sample: int
+    warnings: int
 
 
 class UploadItemsResponse(BaseModel):

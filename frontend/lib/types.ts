@@ -214,6 +214,32 @@ export interface ItemComparison {
   quotes: QuoteComparison[];
 }
 
+/** One row of an item list file, as it will be imported. */
+export interface ImportRow {
+  row: number;
+  item_number: number;
+  item: string;
+  quantity: number | null;
+  unit: string | null;
+  specification: string | null;
+  tender_sample: string | null;
+  bid_bond: number | null; // LKR
+  matched_item: string | null; // Item Master entry used for price history
+  action: "add" | "update";
+  warnings: string[];
+}
+
+export interface ImportPreview {
+  columns: Record<string, string>; // field -> heading found in the file
+  ignored_columns: string[];
+  rows: ImportRow[];
+  adds: number;
+  updates: number;
+  with_bid_bond: number;
+  with_sample: number;
+  warnings: number;
+}
+
 export interface ComparisonResponse {
   tender_id: string;
   tender_reference: string;

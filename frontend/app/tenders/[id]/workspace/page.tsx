@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Plus, Upload } from "lucide-react";
@@ -11,6 +11,7 @@ import EmptyState from "@/components/shared/EmptyState";
 import ComparisonTable from "@/components/workspace/ComparisonTable";
 import LowestPriceDrawer from "@/components/workspace/LowestPriceDrawer";
 import QuoteEntryForm from "@/components/workspace/QuoteEntryForm";
+import ItemImportDialog from "@/components/workspace/ItemImportDialog";
 
 export default function WorkspacePage() {
   const params = useParams();
@@ -21,7 +22,8 @@ export default function WorkspacePage() {
   const [drawerItem, setDrawerItem] = useState<ItemComparison | null>(null);
   const [quoteItem, setQuoteItem] = useState<ItemComparison | null>(null);
   const [showAdd, setShowAdd] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [showImport, setShowImport] = useState(false);
+  const [imported, setImported] = useState<string | null>(null);
 
   const load = useCallback(() => {
     api.comparison(id).then(setData).finally(() => setLoading(false));
@@ -31,14 +33,6 @@ export default function WorkspacePage() {
     load();
     api.getTender(id).then((t) => setClosing(t.closing_date));
   }, [id, load]);
-
-  async function onUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    await api.uploadItems(id, file);
-    if (fileRef.current) fileRef.current.value = "";
-    load();
-  }
 
   const summary = data?.summary;
 
@@ -69,24 +63,36 @@ export default function WorkspacePage() {
           )}
         </div>
         <div className="flex items-center gap-2">
-          <button
-            className="btn-ghost"
-            onClick={() => fileRef.current?.click()}
-          >
+          <button className="btn-ghost" onClick={() => setShowImport(true)}>
             <Upload size={16} /> Upload Items
           </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".xlsx,.xls,.pdf"
-            className="hidden"
-            onChange={onUpload}
-          />
           <button className="btn-primary" onClick={() => setShowAdd(true)}>
             <Plus size={16} /> Add Item
           </button>
         </div>
       </div>
+
+      {imported && (
+        <div className="card px-4 py-2 text-sm text-success flex items-center justify-between">
+          {imported}
+          <button className="text-muted hover:text-primary text-xs" onClick={() => setImported(null)}>Dismiss</button>
+        </div>
+      )}
+
+      {showImport && (
+        <ItemImportDialog
+          tenderId={id}
+          onClose={() => setShowImport(false)}
+          onImported={(p) => {
+            setShowImport(false);
+            setImported(
+              `Imported ${p.rows.length} items: ${p.adds} new${p.updates ? `, ${p.updates} updated` : ""}` +
+                (p.with_bid_bond ? ` · bid bonds for ${p.with_bid_bond}` : "")
+            );
+            load();
+          }}
+        />
+      )}
 
       {showAdd && (
         <AddItemInline
@@ -104,7 +110,7 @@ export default function WorkspacePage() {
       ) : !data || data.items.length === 0 ? (
         <EmptyState
           title="No items in this workspace yet"
-          description="Upload an Excel/PDF item list or add items manually. Each item is auto-matched to your Item Master and benchmarked against historical prices."
+          description="Upload the item list (CSV or Excel) or add items one by one. Each item is auto-matched to your Item Master and benchmarked against historical prices."
         />
       ) : (
         <ComparisonTable
