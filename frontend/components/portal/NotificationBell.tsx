@@ -7,8 +7,21 @@ import { portal, type PortalNotification } from "@/lib/portal";
 import { cn } from "@/lib/utils";
 import { formatDateTime } from "./format";
 
-/** In-portal notifications for suppliers (intermediate steps are not emailed). */
-export default function NotificationBell() {
+/** Where a bell reads and marks its notifications. */
+export interface BellApi {
+  list: () => Promise<PortalNotification[]>;
+  markRead: (id: string) => Promise<unknown>;
+  markAllRead: () => Promise<unknown>;
+}
+
+const SUPPLIER_BELL: BellApi = {
+  list: () => portal.notifications(),
+  markRead: (id) => portal.markNotificationRead(id),
+  markAllRead: () => portal.markAllNotificationsRead(),
+};
+
+/** In-portal notifications (suppliers by default; the buyer portal passes its own api). */
+export default function NotificationBell({ api = SUPPLIER_BELL }: { api?: BellApi }) {
   const router = useRouter();
   const pathname = usePathname();
   const [items, setItems] = useState<PortalNotification[]>([]);
@@ -16,8 +29,8 @@ export default function NotificationBell() {
   const box = useRef<HTMLDivElement>(null);
 
   const load = useCallback(() => {
-    portal.notifications().then(setItems).catch(() => {});
-  }, []);
+    api.list().then(setItems).catch(() => {});
+  }, [api]);
 
   // Refresh on navigation and every minute.
   useEffect(() => {
@@ -42,14 +55,14 @@ export default function NotificationBell() {
     setOpen(false);
     if (!n.read) {
       setItems((xs) => xs.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
-      portal.markNotificationRead(n.id).catch(() => {});
+      api.markRead(n.id).catch(() => {});
     }
     if (n.link) router.push(n.link);
   }
 
   async function readAll() {
     setItems((xs) => xs.map((x) => ({ ...x, read: true })));
-    await portal.markAllNotificationsRead().catch(() => {});
+    await api.markAllRead().catch(() => {});
   }
 
   return (

@@ -44,6 +44,8 @@ def env(tmp_path, monkeypatch):
     buyer_ids = [b.id for b in db.query(Buyer).filter(Buyer.email.in_(emails))]
     tender_ids = [r.tender_id for r in db.query(BuyerRequest).filter(BuyerRequest.buyer_id.in_(buyer_ids),
                                                                      BuyerRequest.tender_id.isnot(None))]
+    user_ids = [u.id for u in db.query(User).filter(User.buyer_id.in_(buyer_ids))]
+    db.query(Notification).filter(Notification.user_id.in_(user_ids)).delete(synchronize_session=False)
     db.query(Buyer).filter(Buyer.email.in_(emails)).delete(synchronize_session=False)  # cascades
     db.query(Tender).filter(Tender.id.in_(tender_ids)).delete(synchronize_session=False)
     db.query(Supplier).filter(Supplier.name.like(f"%{tag}%")).delete(synchronize_session=False)
@@ -267,3 +269,28 @@ def test_delete_request(env):
         db.commit()
     assert client.delete(f"/api/buyer-admin/requests/{rid}", headers=staff).status_code == 204
     assert client.get(f"/api/buyer/requests", headers=a).json() == []
+
+
+def test_buyer_notifications(env):
+    a, b, staff = env["a"], env["b"], env["staff"]
+    rid = client.post("/api/buyer/requests", headers=a, json=REQUEST).json()["id"]
+    assert client.get("/api/buyer/notifications", headers=a).json() == []
+    item = client.get(f"/api/buyer-admin/requests/{rid}", headers=staff).json()["items"][0]["id"]
+    client.patch(f"/api/buyer-admin/requests/{rid}/quote", headers=staff, json={"items": [{"id": item, "our_price": 50}]})
+    client.post(f"/api/buyer-admin/requests/{rid}/send", headers=staff)
+    client.post(f"/api/buyer-admin/requests/{rid}/send", headers=staff)  # re-sent after a change
+    notes = client.get("/api/buyer/notifications", headers=a).json()
+    titles = [n["title"] for n in notes]
+    assert any(t.startswith("Your quote is ready: R-") for t in titles)
+    assert any(t.startswith("Updated quote: R-") for t in titles)
+    assert all(n["link"] == f"/buyer/requests/{rid}" for n in notes) and not any(n["read"] for n in notes)
+    assert client.get("/api/buyer/notifications", headers=b).json() == []  # only their own
+    assert client.post(f"/api/buyer/notifications/{notes[0]['id']}/read", headers=b).status_code == 404
+    assert client.post(f"/api/buyer/notifications/{notes[0]['id']}/read", headers=a).json()["read"] is True
+    client.post("/api/buyer/notifications/read-all", headers=a)
+    assert all(n["read"] for n in client.get("/api/buyer/notifications", headers=a).json())
+    # Deleted by USECTA: the old ones go, a notice (no link) stays.
+    client.delete(f"/api/buyer-admin/requests/{rid}", headers=staff)
+    notes = client.get("/api/buyer/notifications", headers=a).json()
+    assert [(n["title"].split(" R-")[0], n["link"]) for n in notes] == [("Request", None)]
+    assert notes[0]["title"].endswith("was removed by USECTA")

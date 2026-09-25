@@ -125,9 +125,13 @@ def send_quote(request_id: UUID, db: Session = Depends(get_db)):
     if not db.query(BuyerRequestItem).filter(BuyerRequestItem.request_id == r.id,
                                              BuyerRequestItem.our_price.isnot(None)).first():
         raise HTTPException(status_code=422, detail="Enter a price for at least one item first")
+    updated = r.status == "quoted"
     r.status, r.quoted_at = "quoted", utcnow()
+    ref = svc.reference(r)
+    svc.notify_buyer(db, r.buyer_id, f"{'Updated quote' if updated else 'Your quote is ready'}: {ref}",
+                     "USECTA's price and your documents are ready to view.", f"/buyer/requests/{r.id}")
     db.commit()
-    portal_emails.send_buyer_quote_email(db, r, svc.reference(r))
+    portal_emails.send_buyer_quote_email(db, r, ref)
     return svc.staff_detail(db, r)
 
 
@@ -146,14 +150,21 @@ def source_from_suppliers(request_id: UUID, db: Session = Depends(get_db)):
 
 @router.delete("/requests/{request_id}", status_code=204)
 def delete_request(request_id: UUID, _admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    """Permanently delete a buyer request (admins only)."""
-    svc.delete_request(db, _request(db, request_id))
+    """Permanently delete a buyer request (admins only). The buyer is told."""
+    r = _request(db, request_id)
+    buyer_id, ref = r.buyer_id, svc.reference(r)
+    svc.delete_request(db, r)
+    svc.notify_buyer(db, buyer_id, f"Request {ref} was removed by USECTA",
+                     "Contact us if you still need these items.")
+    db.commit()
 
 
 @router.post("/requests/{request_id}/close", response_model=StaffRequestDetail)
 def close_request(request_id: UUID, db: Session = Depends(get_db)):
     r = _request(db, request_id)
     r.status, r.closed_at = "closed", utcnow()
+    svc.notify_buyer(db, r.buyer_id, f"Request {svc.reference(r)} was closed by USECTA", None,
+                     f"/buyer/requests/{r.id}")
     db.commit()
     return svc.staff_detail(db, r)
 
@@ -165,6 +176,8 @@ def reopen_request(request_id: UUID, db: Session = Depends(get_db)):
         raise HTTPException(status_code=409, detail="Only closed requests can be reopened")
     r.status = "accepted" if r.accepted_at else "quoted" if r.quoted_at else "new"
     r.closed_at = None
+    svc.notify_buyer(db, r.buyer_id, f"Request {svc.reference(r)} was reopened by USECTA", None,
+                     f"/buyer/requests/{r.id}")
     db.commit()
     return svc.staff_detail(db, r)
 

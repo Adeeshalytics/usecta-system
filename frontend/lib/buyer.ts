@@ -1,5 +1,6 @@
 /** Buyer portal API client + types (buyer side and USECTA staff side). Prices are USD per unit. */
 import { downloadFile, openFile, request, setTokens } from "./api";
+import type { PortalNotification } from "./portal";
 
 export const DOC_TYPES: { key: string; label: string }[] = [
   { key: "COA", label: "Certificate of Analysis (COA)" },
@@ -192,6 +193,10 @@ export const buyerApi = {
   downloadAll: (id: string, filename: string) => downloadFile(`/api/buyer/requests/${id}/documents.zip`, filename),
   accept: (id: string) => request<RequestDetail>(`/api/buyer/requests/${id}/accept`, { method: "POST" }),
   remove: (id: string) => request<void>(`/api/buyer/requests/${id}`, { method: "DELETE" }),
+  notifications: () => request<PortalNotification[]>("/api/buyer/notifications"),
+  markNotificationRead: (id: string) =>
+    request<PortalNotification>(`/api/buyer/notifications/${id}/read`, { method: "POST" }),
+  markAllNotificationsRead: () => request<{ status: string }>("/api/buyer/notifications/read-all", { method: "POST" }),
 };
 
 export const buyerAdmin = {

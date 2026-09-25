@@ -12,7 +12,8 @@ from app.core.timeutil import utcnow
 from app.database import get_db
 from app.deps import require_buyer
 from app.models.buyer import Buyer, BuyerFile, BuyerRequest, BuyerRequestItem
-from app.models.user import User
+from app.models.user import Notification, User
+from app.schemas.portal import PortalNotificationOut
 from app.schemas.buyer import (
     BuyerMe,
     BuyerProfile,
@@ -57,6 +58,33 @@ def update_profile(body: BuyerProfileUpdate, user: User = Depends(require_buyer)
 async def parse_items(file: UploadFile = File(...)):
     """Read an item list (Excel, CSV, Word or PDF) into request lines. Saves nothing."""
     return item_import.buyer_items(file.filename or "", await file.read())
+
+
+@router.get("/notifications", response_model=list[PortalNotificationOut])
+def notifications(user: User = Depends(require_buyer), db: Session = Depends(get_db)):
+    return (
+        db.query(Notification).filter(Notification.user_id == user.id)
+        .order_by(Notification.read.asc(), Notification.created_at.desc()).limit(50).all()
+    )
+
+
+@router.post("/notifications/{notification_id}/read", response_model=PortalNotificationOut)
+def mark_notification_read(notification_id: UUID, user: User = Depends(require_buyer), db: Session = Depends(get_db)):
+    n = db.query(Notification).filter(Notification.id == notification_id, Notification.user_id == user.id).first()
+    if not n:
+        raise HTTPException(status_code=404, detail="Notification not found")
+    n.read = True
+    db.commit()
+    db.refresh(n)
+    return n
+
+
+@router.post("/notifications/read-all")
+def mark_all_notifications_read(user: User = Depends(require_buyer), db: Session = Depends(get_db)):
+    db.query(Notification).filter(Notification.user_id == user.id, Notification.read.is_(False)).update(
+        {Notification.read: True})
+    db.commit()
+    return {"status": "ok"}
 
 
 @router.get("/requests", response_model=list[RequestSummary])

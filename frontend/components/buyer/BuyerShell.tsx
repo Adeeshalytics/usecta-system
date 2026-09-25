@@ -8,6 +8,14 @@ import { clearTokens, getToken, getTokenRole } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { CONTACT, Logo, WebsiteLink } from "@/components/Brand";
 import ThemeToggle from "@/components/ThemeToggle";
+import NotificationBell, { type BellApi } from "@/components/portal/NotificationBell";
+import { buyerApi } from "@/lib/buyer";
+
+const BUYER_BELL: BellApi = {
+  list: () => buyerApi.notifications(),
+  markRead: (id) => buyerApi.markNotificationRead(id),
+  markAllRead: () => buyerApi.markAllNotificationsRead(),
+};
 
 // Pages a visitor can open without signing in.
 const PUBLIC = ["/buyer", "/buyer/login", "/buyer/register", "/buyer/forgot-password", "/buyer/reset-password"];
@@ -50,13 +58,14 @@ export default function BuyerShell({ children }: { children: React.ReactNode }) 
           {signedIn ? (
             <nav className="flex items-center gap-1">
               <Link href="/buyer/requests"
-                className={cn("px-3 py-2 rounded-md text-sm whitespace-nowrap",
+                className={cn("hidden sm:inline-flex px-3 py-2 rounded-md text-sm whitespace-nowrap",
                   pathname === "/buyer/requests" ? "bg-accent/10 text-accent" : "text-muted hover:text-primary")}>
                 My requests
               </Link>
-              <Link href="/buyer/requests/new" className="btn-primary whitespace-nowrap !px-3 sm:!px-4">
-                <Plus size={15} /> New request
+              <Link href="/buyer/requests/new" className="btn-primary whitespace-nowrap !px-3 sm:!px-4" title="New request">
+                <Plus size={15} /> <span className="hidden sm:inline">New request</span>
               </Link>
+              <NotificationBell api={BUYER_BELL} />
               <ThemeToggle />
               <button onClick={signOut} className="p-2 text-muted hover:text-primary" title="Sign out">
                 <LogOut size={16} />

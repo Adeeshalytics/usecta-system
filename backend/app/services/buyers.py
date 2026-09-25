@@ -239,3 +239,11 @@ def delete_request(db: Session, r: BuyerRequest) -> None:
     db.commit()
     for k in keys:
         storage.delete(k)
+
+
+def notify_buyer(db: Session, buyer_id, title: str, message: str | None = None, link: str | None = None) -> None:
+    """Bell notification for every active user of a buyer company (commit is the caller's)."""
+    from app.models.user import Notification, User
+
+    for u in db.query(User).filter(User.buyer_id == buyer_id, User.is_active.is_(True)):
+        db.add(Notification(user_id=u.id, type="buyer", title=title, message=message, link=link))
