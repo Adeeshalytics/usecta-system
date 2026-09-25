@@ -103,6 +103,7 @@ export interface ExchangeRate {
   to_currency: string;
   rate: string;
   rate_date: string;
+  source: string | null; // "manual" or the website it was fetched from
   created_at: string;
 }
 

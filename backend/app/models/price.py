@@ -4,6 +4,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
@@ -27,13 +28,20 @@ class LocalAgent(Base):
 
 
 class ExchangeRate(Base):
+    """One rate per currency pair per day: entered by hand or fetched (see
+    app.services.fx)."""
+
     __tablename__ = "exchange_rates"
+    __table_args__ = (
+        Index("uq_exchange_rates_pair_date", "from_currency", "to_currency", "rate_date", unique=True),
+    )
 
     id = uuid_pk()
     from_currency = Column(String(10), nullable=False)
     to_currency = Column(String(10), nullable=False, default="LKR")
     rate = Column(Numeric(15, 6), nullable=False)
     rate_date = Column(Date, nullable=False)
+    source = Column(String(100))  # "manual" or the website it was fetched from
     created_at = created_at()
 
 

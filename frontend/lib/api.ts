@@ -316,6 +316,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  refreshRates: () =>
+    request<{ source: string; rate_date: string; added: number }>(
+      "/api/exchange-rates/refresh",
+      { method: "POST" }
+    ),
 
   // ---- historical upload ----
   parseHistorical: (tenderId: string, file: File) => {

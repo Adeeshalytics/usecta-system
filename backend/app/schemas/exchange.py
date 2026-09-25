@@ -14,6 +14,13 @@ class ExchangeRateCreate(BaseModel):
 
 class ExchangeRateOut(ExchangeRateCreate):
     id: UUID
+    source: str | None = None
     created_at: datetime
+
+
+class RefreshResult(BaseModel):
+    source: str
+    rate_date: date
+    added: int
 
     model_config = {"from_attributes": True}

@@ -23,6 +23,9 @@ class Settings(BaseSettings):
 
     # Local-agent name prefix identifying our own bids in historical data.
     OWN_AGENT_NAME: str = "USECTA"
+    # Exchange rates to LKR fetched daily from public sources (app.services.fx).
+    FX_AUTO_UPDATE: bool = True
+    FX_CURRENCIES: list[str] = ["USD", "EUR", "INR", "GBP", "CNY"]
 
     # Email. "console" logs emails instead of sending them; "resend" delivers via
     # the Resend API. RESEND_API_KEY belongs in the server environment only.

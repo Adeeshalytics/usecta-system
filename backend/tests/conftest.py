@@ -8,8 +8,9 @@ from app.config import settings
 
 @pytest.fixture(autouse=True, scope="session")
 def _test_settings():
-    old = settings.EMAIL_BACKEND, settings.REQUIRE_EMAIL_VERIFICATION
+    old = settings.EMAIL_BACKEND, settings.REQUIRE_EMAIL_VERIFICATION, settings.FX_AUTO_UPDATE
     settings.EMAIL_BACKEND = "console"
     settings.REQUIRE_EMAIL_VERIFICATION = False
+    settings.FX_AUTO_UPDATE = False  # no internet calls from tests
     yield
-    settings.EMAIL_BACKEND, settings.REQUIRE_EMAIL_VERIFICATION = old
+    settings.EMAIL_BACKEND, settings.REQUIRE_EMAIL_VERIFICATION, settings.FX_AUTO_UPDATE = old

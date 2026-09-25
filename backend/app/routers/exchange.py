@@ -1,10 +1,11 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.deps import get_current_user
 from app.models.price import ExchangeRate
-from app.schemas.exchange import ExchangeRateCreate, ExchangeRateOut
+from app.schemas.exchange import ExchangeRateCreate, ExchangeRateOut, RefreshResult
+from app.services import fx
 
 router = APIRouter(
     prefix="/api/exchange-rates",
@@ -42,13 +43,28 @@ def list_rates(db: Session = Depends(get_db)):
 
 @router.post("", response_model=ExchangeRateOut, status_code=201)
 def add_rate(body: ExchangeRateCreate, db: Session = Depends(get_db)):
-    rate = ExchangeRate(
-        from_currency=body.from_currency.upper(),
-        to_currency=body.to_currency.upper(),
-        rate=body.rate,
-        rate_date=body.rate_date,
+    """A hand-entered rate (e.g. the bank's rate) replaces any rate for that day."""
+    frm, to = body.from_currency.upper(), body.to_currency.upper()
+    rate = (
+        db.query(ExchangeRate)
+        .filter(ExchangeRate.from_currency == frm, ExchangeRate.to_currency == to,
+                ExchangeRate.rate_date == body.rate_date)
+        .first()
     )
-    db.add(rate)
+    if not rate:
+        rate = ExchangeRate(from_currency=frm, to_currency=to, rate_date=body.rate_date)
+        db.add(rate)
+    rate.rate, rate.source = body.rate, "manual"
     db.commit()
     db.refresh(rate)
     return rate
+
+
+@router.post("/refresh", response_model=RefreshResult)
+def refresh_rates(db: Session = Depends(get_db)):
+    """Fetch today's rates from the internet now (also runs daily on its own)."""
+    try:
+        source, day, added = fx.update_rates(db)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+    return RefreshResult(source=source, rate_date=day, added=added)
