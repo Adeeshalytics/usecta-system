@@ -75,3 +75,5 @@ Thumbs.db
 
 # Database backups (contain real data)
 backups/
+*.dump
+*.sql

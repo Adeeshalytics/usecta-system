@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Nightly backup: database dump + uploaded files, kept for BACKUP_KEEP_DAYS.
-# Cron (as root):  30 2 * * *  bash /opt/usecta/deploy/backup.sh >> /var/log/usecta-backup.log 2>&1
+# Weekly backup: database dump + uploaded files, kept for BACKUP_KEEP_DAYS.
+# Cron (as root, server clock in UTC): Saturday 23:30 Sri Lanka time =
+#   0 18 * * 6  bash /home/ubuntu/usecta-app/deploy/backup.sh >> /var/log/usecta-backup.log 2>&1
 set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
 
 DEST="${BACKUP_DIR:-/var/backups/usecta}"
-KEEP="${BACKUP_KEEP_DAYS:-14}"
+KEEP="${BACKUP_KEEP_DAYS:-56}"
 STAMP="$(date +%Y-%m-%d_%H%M)"
 COMPOSE="docker compose -f docker-compose.prod.yml"
 mkdir -p "$DEST"

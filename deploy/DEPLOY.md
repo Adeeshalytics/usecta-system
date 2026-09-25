@@ -134,11 +134,12 @@ deleted.
 ```bash
 sudo mkdir -p /var/backups/usecta
 sudo crontab -e
-# add:
-30 2 * * * bash /opt/usecta/deploy/backup.sh >> /var/log/usecta-backup.log 2>&1
+# add (server clock is UTC; 18:00 UTC Saturday = 23:30 Saturday in Sri Lanka):
+0 18 * * 6 bash /opt/usecta/deploy/backup.sh >> /var/log/usecta-backup.log 2>&1
 ```
 
-Every night: a database dump + the uploaded files, kept 14 days in `/var/backups/usecta`.
+Every Saturday night: a database dump + the uploaded files, kept 56 days (the last 8) in
+`/var/backups/usecta`.
 Run it once by hand (`sudo bash /opt/usecta/deploy/backup.sh`) and check the files appear.
 *Next step:* copy them off the server to Oracle Object Storage (20 GB free) so a lost VM
 doesn't mean lost data.
