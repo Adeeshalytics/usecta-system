@@ -1,4 +1,3 @@
-from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
@@ -7,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.deps import get_current_user
 from app.models.item import Item
-from app.models.price import HistoricalPrice, LocalAgent, TenderItem, TraderQuote
+from app.models.price import TenderItem, TraderQuote
 from app.models.tender import Tender
 from app.models.trader import Trader
 from app.schemas.workspace import (
@@ -21,7 +20,7 @@ from app.schemas.workspace import (
     TenderItemOut,
     UploadItemsResponse,
 )
-from app.services.benchmarks import get_price_stats_bulk
+from app.services.benchmarks import get_price_stats_bulk, previous_tender_lowest
 from app.services.currency import convert_to_lkr
 from app.services.entities import get_or_create_trader, resolve_item
 from app.services.price_calculator import price_vs_historical
@@ -267,7 +266,7 @@ def comparison(tender_id: UUID, db: Session = Depends(get_db)):
     )
     item_ids = [ti.item_id for ti in items if ti.item_id]
     stats = get_price_stats_bulk(db, item_ids)
-    previous = _previous_tender_lowest(db, tender, item_ids)
+    previous = previous_tender_lowest(db, tender, item_ids)
 
     # Trader name lookup.
     trader_ids = set()
@@ -360,37 +359,6 @@ def comparison(tender_id: UUID, db: Session = Depends(get_db)):
             "flagged": flagged,
         },
     )
-
-
-def _previous_tender_lowest(db: Session, tender: Tender, item_ids: list) -> dict:
-    """item_id -> the lowest bid in the most recent earlier tender that priced it."""
-    if not item_ids:
-        return {}
-    q = (
-        db.query(HistoricalPrice, Tender, LocalAgent)
-        .join(Tender, Tender.id == HistoricalPrice.tender_id)
-        .outerjoin(LocalAgent, LocalAgent.id == HistoricalPrice.local_agent_id)
-        .filter(HistoricalPrice.item_id.in_(item_ids), HistoricalPrice.unit_price_lkr.isnot(None),
-                Tender.id != tender.id)
-    )
-    if tender.closing_date:
-        q = q.filter(Tender.closing_date < tender.closing_date)
-    latest: dict = {}  # item_id -> (tender sort key, lowest row)
-    for hp, t, agent in q:
-        key = (t.closing_date or datetime.min, t.reference)
-        cur = latest.get(hp.item_id)
-        if cur is None or key > cur[0] or (key == cur[0] and hp.unit_price_lkr < cur[1][0].unit_price_lkr):
-            latest[hp.item_id] = (key, (hp, t, agent))
-    return {
-        item_id: {
-            "tender_reference": t.reference,
-            "price_original": float(hp.unit_price) if hp.unit_price is not None else None,
-            "currency": hp.currency,
-            "price_lkr": float(hp.unit_price_lkr),
-            "local_agent_name": agent.name if agent else hp.local_agent_raw,
-        }
-        for item_id, (_, (hp, t, agent)) in latest.items()
-    }
 
 
 def _num(v):

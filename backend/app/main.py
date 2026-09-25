@@ -8,6 +8,7 @@ from app.deps import require_staff, require_supplier, require_supplier_account
 from app.routers import (
     analytics,
     auth,
+    bids,
     calendar,
     companies,
     documents,
@@ -61,6 +62,7 @@ _STAFF_ROUTERS = (
     items,
     historical,
     workspace,
+    bids,
     traders,
     exchange,
     analytics,

@@ -71,6 +71,9 @@ export default function TenderDetailPage() {
               Supplier Portal
             </Link>
           )}
+          <Link href={`/bids/${id}`} className="btn-ghost">
+            My Bids
+          </Link>
           <Link href={`/tenders/${id}/workspace`} className="btn-primary">
             Open Workspace
           </Link>

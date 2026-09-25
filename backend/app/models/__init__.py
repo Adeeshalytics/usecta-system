@@ -18,6 +18,7 @@ from app.models.price import (  # noqa: F401
     TraderQuote,
     ItemDocument,
 )
+from app.models.bid import ItemBid  # noqa: F401
 from app.models.portal import (  # noqa: F401
     AuthToken,
     DocumentRequirement,

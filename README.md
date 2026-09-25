@@ -93,6 +93,9 @@ npm run dev
 
 ## Build status
 
+- **My Bids:** per tender item, the supplier price (accepted portal offer, workspace quote or
+  typed) + USECTA's mark-up = bid price, compared with the previous tender's lowest, with
+  commission (LKR) and bid bond totals.
 - **SPMC intelligence (complete):** tenders, item master, historical bid import, workspace,
   companies (traders / manufacturers / local agents), documents, submissions,
   notifications, exports, analytics.

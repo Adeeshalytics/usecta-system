@@ -32,6 +32,8 @@ class Tender(Base):
     portal_title = Column(String(300))
     portal_intro = Column(Text)
     portal_deadline = Column(DateTime)
+    # My Bids: USECTA's default mark-up for this tender's items.
+    default_margin_pct = Column(Numeric(6, 2))
     created_at = created_at()
     updated_at = updated_at()
 

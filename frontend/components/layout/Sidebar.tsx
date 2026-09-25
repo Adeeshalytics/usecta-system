@@ -11,6 +11,7 @@ import {
   Inbox,
   BarChart3,
   Settings,
+  Calculator,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { portalAdmin } from "@/lib/portal";
@@ -24,6 +25,7 @@ const NAV: {
 }[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/tenders", label: "Tenders", icon: FileText },
+  { href: "/bids", label: "My Bids", icon: Calculator },
   { href: "/items", label: "Item Master", icon: Package },
   {
     href: "/companies",
