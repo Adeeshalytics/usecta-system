@@ -84,7 +84,7 @@ export default function PortalRegister() {
           </div>
         </div>
         <div>
-          <label className="label">Email *</label>
+          <label className="label">Contact Email *</label>
           <input className="input" type="email" value={f.email} onChange={set("email")} required autoComplete="username" />
         </div>
         <div className="grid grid-cols-2 gap-3">
