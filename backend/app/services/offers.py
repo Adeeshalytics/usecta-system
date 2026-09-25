@@ -199,13 +199,14 @@ def notify_supplier(db: Session, offer: SupplierOffer, title: str, message: str 
 STAFF_NOTIFY_TYPE = "supplier_portal"  # staff preference key and notification type
 
 
-def notify_staff(db: Session, title: str, message: str | None = None, link: str | None = None) -> None:
-    """Bell notification for every active staff member who hasn't switched
-    supplier-portal notifications off (Settings)."""
+def notify_staff(db: Session, title: str, message: str | None = None, link: str | None = None,
+                 type_: str = STAFF_NOTIFY_TYPE) -> None:
+    """Bell notification for every active staff member who hasn't switched this
+    kind of notification off (Settings). type_: supplier_portal / buyer_request."""
     for u in db.query(User).filter(User.role.in_(STAFF_ROLES), User.is_active.is_(True)):
-        if (u.notification_prefs or {}).get(STAFF_NOTIFY_TYPE, True) is False:
+        if (u.notification_prefs or {}).get(type_, True) is False:
             continue
-        db.add(Notification(user_id=u.id, type=STAFF_NOTIFY_TYPE, title=title, message=message, link=link))
+        db.add(Notification(user_id=u.id, type=type_, title=title, message=message, link=link))
 
 
 def notify_staff_about_offer(db: Session, offer: SupplierOffer, what: str, message: str | None = None) -> None:

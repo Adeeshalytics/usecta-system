@@ -16,12 +16,14 @@ class User(Base):
     name = Column(String(200), nullable=False)
     email = Column(String(200), unique=True, nullable=False, index=True)
     password_hash = Column(String(500), nullable=False)
-    role = Column(String(20), default="analyst", nullable=False)  # admin/analyst/viewer/supplier
+    role = Column(String(20), default="analyst", nullable=False)  # admin/analyst/viewer/supplier/buyer
     notification_prefs = Column(JSONB, default=dict, nullable=False)
     is_active = Column(Boolean, default=True, nullable=False)
     email_verified = Column(Boolean, default=False, nullable=False)
     # Set only for supplier-portal users.
     supplier_id = Column(UUID(as_uuid=True), ForeignKey("suppliers.id", ondelete="CASCADE"), index=True)
+    # Buyer portal users (role "buyer") belong to a buyer company.
+    buyer_id = Column(UUID(as_uuid=True), ForeignKey("buyers.id", ondelete="CASCADE"), index=True)
     created_at = created_at()
 
 

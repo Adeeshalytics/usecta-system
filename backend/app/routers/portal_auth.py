@@ -51,11 +51,9 @@ def register(body: SupplierRegister, db: Session = Depends(get_db)):
     )
     db.add(user)
     db.flush()
-    raw = auth_tokens.issue(db, user, auth_tokens.VERIFY_EMAIL)
     offers_svc.notify_staff(db, f"New supplier registered: {supplier.name}",
                             f"{supplier.country} · {body.business_type}", "/supplier-portal/suppliers")
     db.commit()
-    portal_emails.send_verification_email(user, raw)
     sub = str(user.id)
     return Token(
         access_token=create_access_token(sub, {"role": user.role}),

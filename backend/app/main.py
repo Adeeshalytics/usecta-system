@@ -4,11 +4,14 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.deps import require_staff, require_supplier, require_supplier_account
+from app.deps import require_buyer, require_staff, require_supplier, require_supplier_account
 from app.routers import (
     analytics,
     auth,
     bids,
+    buyer,
+    buyer_admin,
+    buyer_auth,
     calendar,
     companies,
     documents,
@@ -54,6 +57,9 @@ app.include_router(portal_auth.router)
 # Supplier portal: scoped to the signed-in supplier's own company.
 app.include_router(portal.account_router, dependencies=[Depends(require_supplier_account)])
 app.include_router(portal.router, dependencies=[Depends(require_supplier)])
+# Buyer portal: public sign-up / password reset, then the buyer's own requests only.
+app.include_router(buyer_auth.router)
+app.include_router(buyer.router, dependencies=[Depends(require_buyer)])
 
 # SPMC intelligence and bid preparation: USECTA staff only. The guard is applied
 # here so no router can accidentally be left open to supplier accounts.
@@ -74,6 +80,7 @@ _STAFF_ROUTERS = (
     notifications,
     exports,
     portal_admin,
+    buyer_admin,
 )
 for _module in _STAFF_ROUTERS:
     app.include_router(_module.router, dependencies=[Depends(require_staff)])

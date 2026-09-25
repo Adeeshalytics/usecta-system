@@ -18,6 +18,7 @@ DEFAULT_PREFS = {
     "doc_expiry": True,
     "quote_missing": True,
     "supplier_portal": True,  # new offers, documents and messages from suppliers
+    "buyer_request": True,  # new buyer requests, accepted quotes, new buyers
 }
 
 DEADLINE_THRESHOLDS = [14, 7, 3, 1]

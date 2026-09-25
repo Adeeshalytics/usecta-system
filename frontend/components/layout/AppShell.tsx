@@ -16,7 +16,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   // The supplier portal has its own layout and sign-in (app/supplier/layout.tsx).
   // Exact prefix: the staff page /supplier-portal is not part of it.
-  const isPortal = pathname === "/supplier" || pathname.startsWith("/supplier/");
+  // Likewise the buyer portal (app/buyer/layout.tsx); the staff page is /buyer-requests.
+  const isPortal =
+    pathname === "/supplier" || pathname.startsWith("/supplier/") ||
+    pathname === "/buyer" || pathname.startsWith("/buyer/");
   const isPublic = isPortal || PUBLIC_ROUTES.includes(pathname);
 
   useEffect(() => {

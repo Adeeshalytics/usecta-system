@@ -69,9 +69,6 @@ export default function PortalShell({ children }: { children: React.ReactNode })
     router.replace("/supplier");
   }
 
-  const needsVerify = me && !me.email_verified;
-  const verifyBlocks = needsVerify && me.verification_required;
-
   return (
     <MeContext.Provider value={{ me, reload }}>
       <div className="min-h-screen flex flex-col">
@@ -126,16 +123,9 @@ export default function PortalShell({ children }: { children: React.ReactNode })
             )}
           </div>
         </header>
-        {needsVerify && !isPublic && (
-          <VerifyBanner blocking={!!verifyBlocks} email={me!.email} />
-        )}
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 py-8">
           {!ready ? (
             <div className="text-sm text-muted">Loading…</div>
-          ) : verifyBlocks && !pathname.startsWith("/supplier/profile") ? (
-            <div className="card p-6 text-sm text-muted">
-              Please verify your email address to see tenders and submit offers.
-            </div>
           ) : (
             children
           )}
@@ -156,29 +146,5 @@ export default function PortalShell({ children }: { children: React.ReactNode })
         </footer>
       </div>
     </MeContext.Provider>
-  );
-}
-
-function VerifyBanner({ blocking, email }: { blocking: boolean; email: string }) {
-  const [msg, setMsg] = useState<string | null>(null);
-  async function resend() {
-    try {
-      setMsg((await portal.resendVerification()).status);
-    } catch (e) {
-      setMsg(e instanceof Error ? e.message : "Could not send");
-    }
-  }
-  return (
-    <div className={cn("border-b", blocking ? "bg-warning/10 border-warning/30" : "bg-accent/5 border-border")}>
-      <div className="max-w-6xl mx-auto px-4 py-2 text-xs text-primary flex flex-wrap items-center gap-2">
-        <span>
-          Please verify your email address ({email}) using the link we sent you.
-        </span>
-        <button onClick={resend} className="text-accent hover:underline">
-          Resend link
-        </button>
-        {msg && <span className="text-muted">{msg}</span>}
-      </div>
-    </div>
   );
 }

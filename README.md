@@ -9,6 +9,10 @@ Web application for USECTA, a Sri Lankan pharmaceutical local agent. It has two 
   submit quotations and documents (COA, quotation letter, …) item by item. USECTA staff
   review offers under **Supplier Portal** in the staff app (accept / reject / request
   changes, with a message thread per offer).
+- **Buyer portal (`/buyer`):** buyers (clients / manufacturers) create a simple account and
+  post requests: items, quantity, target price, payment terms and the documents they need.
+  Only USECTA sees them (staff: **Buyer Requests**); USECTA quotes in USD, uploads the
+  documents and sends the quote; the buyer can accept it.
 
 ## Stack
 
@@ -53,8 +57,8 @@ backend log instead of sending them; `EMAIL_BACKEND=resend` + `RESEND_API_KEY` s
 Resend from `EMAIL_FROM` (`USECTA Tender Portal <noreply@usecta.com>`). Keep the API key in
 the server environment only.
 
-Until email delivery is live, `REQUIRE_EMAIL_VERIFICATION=false` lets suppliers use the
-portal without verifying; staff can also mark a supplier's email verified by hand.
+Suppliers and buyers don't have to verify their email: they use the portal straight after
+signing up. Emails go out for password resets, offer decisions and quotes.
 
 Send a test email with `python -m app.services.email_service you@example.com` (inside the
 backend container: `docker compose exec backend python -m app.services.email_service ...`).

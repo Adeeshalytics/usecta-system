@@ -388,6 +388,7 @@ export interface NotificationPrefs {
   doc_expiry: boolean;
   quote_missing: boolean;
   supplier_portal: boolean;
+  buyer_request: boolean;
 }
 
 export interface SubmissionItem {

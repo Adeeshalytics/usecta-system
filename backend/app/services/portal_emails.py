@@ -100,3 +100,36 @@ def notify_staff_documents_submitted(db: Session, offer: SupplierOffer, supplier
         f"{supplier_name} submitted the supporting documents for {item} in {tender}.\n\n"
         f"Review them: {_link(f'/supplier-portal/offers/{offer.id}')}",
     )
+
+
+# ---------------------------------------------------------------- buyer portal
+BUYER_SIGNATURE = "\n\n— USECTA\nThis is an automated message. Sign in to the buyer portal to see your requests."
+
+
+def send_buyer_password_reset_email(user: User, raw_token: str) -> bool:
+    link = _link(f"/buyer/reset-password?token={raw_token}")
+    return send_email(
+        user.email,
+        "Reset your USECTA buyer portal password",
+        f"Hello {user.name},\n\nOpen this link to choose a new password:\n{link}\n\n"
+        "The link is valid for 2 hours. If you did not ask for this, you can ignore this email." + BUYER_SIGNATURE,
+    )
+
+
+def send_buyer_quote_email(db: Session, request, reference: str) -> bool:
+    """USECTA's quote for a buyer request is ready."""
+    to = [u.email for u in db.query(User).filter(User.buyer_id == request.buyer_id, User.is_active.is_(True))]
+    return send_email(
+        to,
+        f"USECTA quote for your request {reference}",
+        f"Our quote for your request {reference} is ready, with the documents you asked for.\n\n"
+        f"View it here: {_link(f'/buyer/requests/{request.id}')}" + BUYER_SIGNATURE,
+    )
+
+
+def notify_staff_buyer_request(buyer_name: str, reference: str, request_id, items: str) -> bool:
+    return send_email(
+        staff_recipients(),
+        f"[Buyer] New request {reference} from {buyer_name}",
+        f"{buyer_name} posted request {reference}: {items}\n\nOpen: {_link(f'/buyer-requests/{request_id}')}",
+    )

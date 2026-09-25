@@ -28,3 +28,4 @@ class PrefsUpdate(BaseModel):
     doc_expiry: bool | None = None
     quote_missing: bool | None = None
     supplier_portal: bool | None = None
+    buyer_request: bool | None = None

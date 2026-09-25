@@ -2,7 +2,6 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.core.security import decode_token
 from app.database import get_db
 from app.models.supplier import Supplier
@@ -68,9 +67,18 @@ def require_supplier_account(
 
 
 def require_supplier(user: User = Depends(require_supplier_account)) -> User:
-    """Tenders and offers: also needs a verified email once verification is on."""
-    if settings.REQUIRE_EMAIL_VERIFICATION and not user.email_verified:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="Please verify your email first"
-        )
+    """Tenders and offers. No email verification: like buyers, suppliers can use
+    the portal straight after signing up (password reset still goes by email)."""
+    return user
+
+
+def require_buyer(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> User:
+    """A buyer portal user whose buyer company is not blocked."""
+    from app.models.buyer import BUYER_ROLE, Buyer
+
+    if user.role != BUYER_ROLE or not user.buyer_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Buyer portal access only")
+    buyer = db.query(Buyer).filter(Buyer.id == user.buyer_id).first()
+    if not buyer or buyer.status != "active":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This buyer account is blocked")
     return user

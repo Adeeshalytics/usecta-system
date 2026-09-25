@@ -30,13 +30,6 @@ export default function Suppliers() {
     }
   }
 
-  async function verify(s: AdminSupplierRow, userId: string) {
-    try {
-      replace(await portalAdmin.verifyUser(s.id, userId));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not verify");
-    }
-  }
 
   const needle = q.trim().toLowerCase();
   const shown = (rows ?? []).filter(
@@ -91,15 +84,7 @@ export default function Suppliers() {
                     {s.users.map((u) => (
                       <div key={u.id} className="text-xs">
                         <span className="text-primary">{u.name}</span>{" "}
-                        <a href={`mailto:${u.email}`} className="text-accent hover:underline">{u.email}</a>{" "}
-                        {u.email_verified ? (
-                          <span className="text-success">verified</span>
-                        ) : (
-                          <button onClick={() => verify(s, u.id)} className="text-warning hover:underline"
-                            title="Mark this email as verified">
-                            unverified — mark verified
-                          </button>
-                        )}
+                        <a href={`mailto:${u.email}`} className="text-accent hover:underline">{u.email}</a>
                       </div>
                     ))}
                   </td>

@@ -20,15 +20,18 @@ from app.config import settings
 from app.core.security import create_access_token, hash_password
 from app.database import SessionLocal
 from app.main import app
+from app.models.buyer import Buyer
 from app.models.supplier import Supplier
 from app.models.user import User
 from app.services import storage
 
 # Routes anyone may call (login, token refresh, own profile, health check,
-# supplier sign-up / verification / password reset).
+# supplier / buyer sign-up and password reset).
 PUBLIC_OR_SHARED = ("/api/auth/login", "/api/auth/refresh", "/api/auth/me", "/health")
-PUBLIC_PREFIX = "/api/portal/auth/"
+PUBLIC_PREFIXES = ("/api/portal/auth/", "/api/buyer/auth/")
 SUPPLIER_PREFIX = "/api/portal/"
+BUYER_PREFIX = "/api/buyer/"  # not /api/buyer-admin (staff)
+ROLES = ("staff", "supplier", "buyer")
 
 client = TestClient(app)
 
@@ -37,7 +40,8 @@ client = TestClient(app)
 def tokens():
     db = SessionLocal()
     supplier = Supplier(name=f"_test supplier {uuid.uuid4().hex[:6]}", status="active")
-    db.add(supplier)
+    buyer = Buyer(name=f"_test buyer {uuid.uuid4().hex[:6]}", status="active")
+    db.add_all([supplier, buyer])
     db.flush()
     sup_user = User(
         name="Test Supplier",
@@ -48,25 +52,44 @@ def tokens():
         email_verified=True,
         notification_prefs={},
     )
-    db.add(sup_user)
+    buyer_user = User(
+        name="Test Buyer",
+        email=f"test-buyer-{uuid.uuid4().hex[:8]}@example.com",
+        password_hash=hash_password("x" * 12),
+        role="buyer",
+        buyer_id=buyer.id,
+        notification_prefs={},
+    )
+    db.add_all([sup_user, buyer_user])
     db.commit()
     staff = db.query(User).filter(User.role == "admin").first()
     yield {
         "supplier": create_access_token(str(sup_user.id), {"role": "supplier"}),
+        "buyer": create_access_token(str(buyer_user.id), {"role": "buyer"}),
         "staff": create_access_token(str(staff.id), {"role": staff.role}),
     }
     db.delete(sup_user)
+    db.delete(buyer_user)
     db.commit()
     db.delete(supplier)
+    db.delete(buyer)
     db.commit()
     db.close()
 
 
+def _kind(path: str) -> str | None:
+    if path in PUBLIC_OR_SHARED or path.startswith(PUBLIC_PREFIXES):
+        return None
+    if path.startswith(SUPPLIER_PREFIX):
+        return "supplier"
+    if path.startswith(BUYER_PREFIX):
+        return "buyer"
+    return "staff"
+
+
 def _routes(kind: str):
     for path, ops in app.openapi()["paths"].items():
-        if path in PUBLIC_OR_SHARED or path.startswith(PUBLIC_PREFIX):
-            continue
-        if path.startswith(SUPPLIER_PREFIX) != (kind == "supplier"):
+        if _kind(path) != kind:
             continue
         for method in ops:
             yield method.upper(), re.sub(r"\{[^}]+\}", str(uuid.uuid4()), path)
@@ -76,41 +99,26 @@ def _staff_routes():
     return _routes("staff")
 
 
-def test_every_staff_route_rejects_suppliers(tokens):
-    routes = list(_staff_routes())
-    assert len(routes) > 50
+@pytest.mark.parametrize("kind", ROLES)
+def test_every_route_rejects_the_other_roles(tokens, kind):
+    routes = list(_routes(kind))
+    assert len(routes) >= 10, kind
     leaks = []
-    for method, path in routes:
-        r = client.request(method, path, headers={"Authorization": f"Bearer {tokens['supplier']}"})
-        if r.status_code != 403:
-            leaks.append((method, path, r.status_code))
-    assert not leaks, f"supplier token was not refused on: {leaks}"
+    for other in ROLES:
+        if other == kind:
+            continue
+        for method, path in routes:
+            r = client.request(method, path, headers={"Authorization": f"Bearer {tokens[other]}"})
+            if r.status_code != 403:
+                leaks.append((other, method, path, r.status_code))
+    assert not leaks, f"{kind} routes not refused for other roles: {leaks}"
 
 
-def test_every_staff_route_requires_login():
+@pytest.mark.parametrize("kind", ROLES)
+def test_every_route_requires_login(kind):
     open_routes = [
         (m, p, r.status_code)
-        for m, p in _staff_routes()
-        if (r := client.request(m, p)).status_code != 401
-    ]
-    assert not open_routes, f"reachable without login: {open_routes}"
-
-
-def test_every_supplier_route_rejects_staff(tokens):
-    routes = list(_routes("supplier"))
-    assert len(routes) >= 10
-    leaks = []
-    for method, path in routes:
-        r = client.request(method, path, headers={"Authorization": f"Bearer {tokens['staff']}"})
-        if r.status_code != 403:
-            leaks.append((method, path, r.status_code))
-    assert not leaks, f"staff token was not refused on supplier routes: {leaks}"
-
-
-def test_every_supplier_route_requires_login():
-    open_routes = [
-        (m, p, r.status_code)
-        for m, p in _routes("supplier")
+        for m, p in _routes(kind)
         if (r := client.request(m, p)).status_code != 401
     ]
     assert not open_routes, f"reachable without login: {open_routes}"

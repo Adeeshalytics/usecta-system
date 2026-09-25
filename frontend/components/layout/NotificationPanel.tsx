@@ -13,6 +13,7 @@ const TYPE_COLOR: Record<string, string> = {
   doc_expiry: "text-accent",
   quote_missing: "text-warning",
   supplier_portal: "text-success",
+  buyer_request: "text-accent",
 };
 
 function timeAgo(iso: string): string {

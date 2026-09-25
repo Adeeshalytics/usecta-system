@@ -77,7 +77,6 @@ class PortalMe(BaseModel):
     name: str
     email: str
     email_verified: bool
-    verification_required: bool
     supplier: SupplierProfile
 
 

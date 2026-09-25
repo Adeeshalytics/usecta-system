@@ -1,9 +1,8 @@
 """Supplier portal API. Every query here is scoped to the signed-in user's
 supplier company; nothing from the SPMC intelligence side is exposed.
 
-account_router: profile + verification (email verification not required).
-router:         tenders, offers, documents, messages (verification required
-                once REQUIRE_EMAIL_VERIFICATION is on).
+account_router: profile and notifications.
+router:         tenders, offers, documents, messages.
 Both guards are applied where the routers are registered in app.main.
 """
 import os
@@ -14,8 +13,6 @@ from fastapi.responses import FileResponse
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.config import settings
-from app.core import ratelimit
 from app.core.timeutil import utcnow
 from app.database import get_db
 from app.deps import require_supplier, require_supplier_account
@@ -46,7 +43,7 @@ from app.schemas.portal import (
     SupplierProfile,
     SupplierProfileUpdate,
 )
-from app.services import auth_tokens, offers as svc, portal_emails, storage
+from app.services import offers as svc, portal_emails, storage
 from app.services.zips import safe_name, zip_response
 
 account_router = APIRouter(prefix="/api/portal", tags=["portal"])
@@ -68,7 +65,6 @@ def me(user: User = Depends(require_supplier_account), db: Session = Depends(get
         name=user.name,
         email=user.email,
         email_verified=user.email_verified,
-        verification_required=settings.REQUIRE_EMAIL_VERIFICATION,
         supplier=SupplierProfile.model_validate(_supplier(db, user)),
     )
 
@@ -85,18 +81,6 @@ def update_profile(
     db.commit()
     db.refresh(supplier)
     return supplier
-
-
-@account_router.post(
-    "/resend-verification", dependencies=[Depends(ratelimit.limit("resend-verify", 3, 3600))]
-)
-def resend_verification(user: User = Depends(require_supplier_account), db: Session = Depends(get_db)):
-    if user.email_verified:
-        return {"status": "Your email is already verified."}
-    raw = auth_tokens.issue(db, user, auth_tokens.VERIFY_EMAIL)
-    db.commit()
-    portal_emails.send_verification_email(user, raw)
-    return {"status": "Verification email sent."}
 
 
 # ---------------------------------------------------------------- notifications

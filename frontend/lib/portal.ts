@@ -64,7 +64,6 @@ export interface PortalMe {
   name: string;
   email: string;
   email_verified: boolean;
-  verification_required: boolean;
   supplier: SupplierProfile;
 }
 
@@ -370,8 +369,6 @@ export const portal = {
       "/api/portal/auth/reset-password",
       json({ token, password })
     ),
-  resendVerification: () =>
-    request<{ status: string }>("/api/portal/resend-verification", { method: "POST" }),
 
   me: () => request<PortalMe>("/api/portal/me"),
   updateProfile: (body: Partial<SupplierProfile>) =>
@@ -505,10 +502,5 @@ export const portalAdmin = {
   deleteReference: (id: string) =>
     request<void>(`/api/portal-admin/references/${id}`, { method: "DELETE" }),
   openReference: (ref: ReferenceDoc) => showReference(`/api/portal-admin/references/${ref.id}/file`, ref),
-  verifyUser: (supplierId: string, userId: string) =>
-    request<AdminSupplierRow>(
-      `/api/portal-admin/suppliers/${supplierId}/users/${userId}/verify`,
-      { method: "POST" }
-    ),
 };
 

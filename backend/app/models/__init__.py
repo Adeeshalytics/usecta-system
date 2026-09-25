@@ -19,6 +19,7 @@ from app.models.price import (  # noqa: F401
     ItemDocument,
 )
 from app.models.bid import ItemBid  # noqa: F401
+from app.models.buyer import Buyer, BuyerFile, BuyerRequest, BuyerRequestItem  # noqa: F401
 from app.models.portal import (  # noqa: F401
     AuthToken,
     DocumentRequirement,

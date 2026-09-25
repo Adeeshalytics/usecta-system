@@ -630,12 +630,3 @@ def update_supplier(supplier_id: UUID, body: AdminSupplierUpdate, db: Session = 
     return _supplier_row(db, s)
 
 
-@router.post("/suppliers/{supplier_id}/users/{user_id}/verify", response_model=AdminSupplierRow)
-def verify_supplier_user(supplier_id: UUID, user_id: UUID, db: Session = Depends(get_db)):
-    """Manually confirm a supplier user's email (e.g. while email delivery is off)."""
-    u = db.query(User).filter(User.id == user_id, User.supplier_id == supplier_id).first()
-    if not u:
-        raise HTTPException(status_code=404, detail="User not found")
-    u.email_verified = True
-    db.commit()
-    return _supplier_row(db, db.query(Supplier).filter(Supplier.id == supplier_id).first())

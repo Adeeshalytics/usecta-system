@@ -12,9 +12,11 @@ import {
   BarChart3,
   Settings,
   Calculator,
+  ShoppingCart,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { portalAdmin } from "@/lib/portal";
+import { buyerAdmin } from "@/lib/buyer";
 import { Logo, WebsiteLink } from "@/components/Brand";
 
 const NAV: {
@@ -34,6 +36,7 @@ const NAV: {
     also: ["/traders", "/manufacturers"],
   },
   { href: "/supplier-portal", label: "Supplier Portal", icon: Inbox },
+  { href: "/buyer-requests", label: "Buyer Requests", icon: ShoppingCart },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
@@ -41,14 +44,20 @@ const NAV: {
 export default function Sidebar() {
   const pathname = usePathname();
   const [awaiting, setAwaiting] = useState(0);
+  const [newRequests, setNewRequests] = useState(0);
 
   // Offers waiting for a decision; refreshed on navigation and every minute.
   useEffect(() => {
-    const refresh = () =>
+    const refresh = () => {
       portalAdmin
         .summary()
         .then((s) => setAwaiting(s.awaiting_review))
         .catch(() => setAwaiting(0));
+      buyerAdmin
+        .summary()
+        .then((s) => setNewRequests(s.counts.new ?? 0))
+        .catch(() => setNewRequests(0));
+    };
     refresh();
     const timer = setInterval(refresh, 60000);
     return () => clearInterval(timer);
@@ -88,6 +97,11 @@ export default function Sidebar() {
               {href === "/supplier-portal" && awaiting > 0 && (
                 <span className="ml-auto text-[10px] mono bg-accent text-white rounded-full px-1.5 py-0.5">
                   {awaiting}
+                </span>
+              )}
+              {href === "/buyer-requests" && newRequests > 0 && (
+                <span className="ml-auto text-[10px] mono bg-accent text-white rounded-full px-1.5 py-0.5">
+                  {newRequests}
                 </span>
               )}
             </Link>

@@ -7,6 +7,7 @@ Docker Compose, at **https://portal.usecta.com**:
 |---|---|
 | `https://portal.usecta.com` | USECTA staff app (sign in) |
 | `https://portal.usecta.com/supplier` | Supplier portal (link to send suppliers) |
+| `https://portal.usecta.com/buyer` | Buyer portal (link to send buyers / clients) |
 
 Caddy terminates HTTPS (free Let's Encrypt certificate, renewed automatically) and routes
 `/api/*` to the backend and everything else to the frontend. PostgreSQL is not reachable

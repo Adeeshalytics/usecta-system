@@ -19,6 +19,7 @@ from app.core.timeutil import now_local
 from app.database import SessionLocal
 from app.main import app
 from app.models.item import Item
+from app.models.portal import AuthToken
 from app.models.price import TenderItem
 from app.models.supplier import Supplier
 from app.models.tender import Tender
@@ -418,19 +419,13 @@ def test_draft_can_be_deleted_and_deadline_closes_tender(env):
     assert next(t for t in listing if t["id"] == str(env["tender"]))["is_open"] is False
 
 
-def test_email_verification_and_password_reset(env, monkeypatch):
+def test_no_email_verification_and_password_reset(env):
     db = SessionLocal()
     user = db.query(User).filter(User.email == env["emails"][1]).first()
+    # Like buyers: a new supplier uses the portal straight away, no email to confirm.
     assert user.email_verified is False
-    monkeypatch.setattr(settings, "REQUIRE_EMAIL_VERIFICATION", True)
-    assert client.get("/api/portal/tenders", headers=h(env["b"])).status_code == 403
-    assert client.get("/api/portal/me", headers=h(env["b"])).status_code == 200  # account pages still work
-
-    raw = auth_tokens.issue(db, user, auth_tokens.VERIFY_EMAIL)
-    db.commit()
-    assert client.post("/api/portal/auth/verify-email", json={"token": raw}).status_code == 200
-    assert client.post("/api/portal/auth/verify-email", json={"token": raw}).status_code == 400  # single use
     assert client.get("/api/portal/tenders", headers=h(env["b"])).status_code == 200
+    assert db.query(AuthToken).filter(AuthToken.user_id == user.id, AuthToken.purpose == "verify_email").count() == 0
 
     assert client.post("/api/portal/auth/forgot-password", json={"email": "nobody@example.com"}).status_code == 200
     raw = auth_tokens.issue(db, user, auth_tokens.RESET_PASSWORD)

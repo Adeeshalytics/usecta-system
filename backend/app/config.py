@@ -37,8 +37,6 @@ class Settings(BaseSettings):
 
     # Supplier portal
     PORTAL_BASE_URL: str = "http://localhost:3001"  # used to build links in emails
-    # Keep False until email delivery is live, so suppliers aren't locked out.
-    REQUIRE_EMAIL_VERIFICATION: bool = False
     # Business timezone (Sri Lanka, UTC+05:30) for portal deadlines.
     APP_UTC_OFFSET_MINUTES: int = 330
     EXCHANGE_RATE_API_KEY: str = ""

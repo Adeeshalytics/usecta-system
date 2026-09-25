@@ -107,6 +107,8 @@ export async function request<T>(
     const path = window.location.pathname;
     const login = path === "/supplier" || path.startsWith("/supplier/")
       ? "/supplier/login"
+      : path === "/buyer" || path.startsWith("/buyer/")
+      ? "/buyer/login"
       : "/login";
     if (!window.location.pathname.startsWith(login)) {
       window.location.href = login;

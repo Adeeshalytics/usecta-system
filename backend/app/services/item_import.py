@@ -10,6 +10,7 @@ apply() imports it: new item numbers are added, existing ones updated.
 import csv
 import io
 import re
+import zipfile
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
@@ -25,13 +26,14 @@ _COLUMNS = (
     ("item_number", ("item number", "item no", "itemno", "no", "number", "s no", "s n", "sno", "sr no", "#")),
     ("bid_bond", ("bid bond", "bid security", "security", "bond")),
     ("tender_sample", ("sample",)),
-    ("specification", ("spec",)),
+    ("specification", ("spec", "grade")),
     ("quantity", ("quantity", "qty")),
+    ("target_price", ("target price", "target", "unit price", "price", "rate")),  # buyer lists
     ("unit", ("unit", "uom")),
     ("item", ("item", "item name", "description", "product", "name")),
 )
 # Contains-matching is used for these; the rest must match the whole heading.
-_CONTAINS = {"bid_bond", "tender_sample", "specification", "quantity", "item"}
+_CONTAINS = {"bid_bond", "tender_sample", "specification", "quantity", "target_price", "item"}
 _NO_SAMPLE = {"", "-", "--", "no", "none", "nil", "n/a", "na", "not required"}
 MAX_BYTES = 5 * 1024 * 1024
 
@@ -195,3 +197,95 @@ def apply(db: Session, tender: Tender, preview: ImportPreview) -> ImportPreview:
             ti.bid_security_amount = r.bid_bond
     db.commit()
     return preview
+
+
+# ---------------------------------------------------------------- buyer lists
+# Buyers may upload any list: Excel / CSV, or a Word / PDF document with a table
+# (or just lines like "Paracetamol BP 500 kg"). The result fills the request
+# form for the buyer to check; nothing is saved.
+_W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+_LINE = re.compile(
+    r"^\s*(?:\d+[.)]\s*)?(?P<name>[A-Za-z].*?)[\s,:;\u2013-]+(?P<qty>\d[\d,]*(?:\.\d+)?)\s*"
+    r"(?P<unit>kgs?|g|gm|l|ltrs?|litres?|liters?|units?|mt|tons?)\b",
+    re.IGNORECASE,
+)
+
+
+def _docx(content: bytes) -> tuple[list[list[list[str]]], list[str]]:
+    """(tables as rows of cell texts, paragraph lines) from a .docx."""
+    import xml.etree.ElementTree as ET
+
+    root = ET.fromstring(zipfile.ZipFile(io.BytesIO(content)).read("word/document.xml"))
+    text = lambda el: "\n".join("".join(t.text or "" for t in p.iter(f"{_W}t")) for p in el.iter(f"{_W}p")).strip()  # noqa: E731
+    tables = [[[text(tc) for tc in tr.findall(f"{_W}tc")] for tr in tbl.iter(f"{_W}tr")] for tbl in root.iter(f"{_W}tbl")]
+    lines = [text(p) for p in root.iter(f"{_W}p")]
+    return tables, [ln for ln in lines if ln]
+
+
+def _pdf(content: bytes) -> tuple[list[list[list[str]]], list[str]]:
+    import pdfplumber
+
+    tables, lines = [], []
+    with pdfplumber.open(io.BytesIO(content)) as pdf:
+        for page in pdf.pages:
+            for t in page.extract_tables() or []:
+                tables.append([[(c or "").strip() for c in row] for row in t])
+            lines += [ln for ln in (page.extract_text() or "").splitlines() if ln.strip()]
+    return tables, lines
+
+
+def _table_rows(tables) -> tuple[list[str], list[dict]] | None:
+    """The first table whose header row has an item column, as (headers, rows)."""
+    for t in tables:
+        for i, header in enumerate(t[:3]):  # the header may follow a title row
+            if "item" in match_columns([h for h in header if h]):
+                headers = [h or f"col{j}" for j, h in enumerate(header)]
+                return headers, [dict(zip(headers, row)) for row in t[i + 1:]]
+    return None
+
+
+def buyer_items(filename: str, content: bytes) -> dict:
+    """{items: [{item_name, quantity, unit, target_price, specification}], columns, warnings}."""
+    name = (filename or "").lower()
+    if len(content) > MAX_BYTES:
+        raise HTTPException(status_code=413, detail="File is larger than 5 MB")
+    lines: list[str] = []
+    if name.endswith((".csv", ".xlsx", ".xls")):
+        headers, rows = read_table(filename, content)
+    elif name.endswith(".docx") or name.endswith(".pdf"):
+        try:
+            tables, lines = _docx(content) if name.endswith(".docx") else _pdf(content)
+        except Exception:
+            raise HTTPException(status_code=400, detail="Could not read this file")
+        found = _table_rows(tables)
+        headers, rows = found if found else ([], [])
+    else:
+        raise HTTPException(status_code=400, detail="Upload an Excel, CSV, Word (.docx) or PDF file")
+
+    cols = match_columns(headers) if headers else {}
+    get = lambda r, f: _text(r.get(cols[f])) if f in cols else ""  # noqa: E731
+    items, warnings = [], []
+    if "item" in cols:
+        for r in rows:
+            item = get(r, "item")
+            if not item:
+                continue
+            qty, unit = parse_quantity(get(r, "quantity"))
+            price = parse_amount(get(r, "target_price")) if get(r, "target_price") else None
+            items.append({"item_name": item[:500], "quantity": qty, "unit": get(r, "unit") or unit or "kg",
+                          "target_price": price, "specification": get(r, "specification") or None})
+    else:  # no table: lines like "Paracetamol BP 500 kg"
+        for ln in lines:
+            m = _LINE.match(ln)
+            if m:
+                unit = m.group("unit").lower().rstrip("s").replace("ltr", "L").replace("litre", "L").replace("liter", "L")
+                items.append({"item_name": m.group("name").strip(" .:-")[:500],
+                              "quantity": float(m.group("qty").replace(",", "")),
+                              "unit": {"gm": "g", "l": "L", "unit": "units"}.get(unit, unit), "target_price": None,
+                              "specification": None})
+    if not items:
+        raise HTTPException(status_code=422, detail="No item list found in this file. Please type the items instead.")
+    missing = sum(1 for i in items if i["quantity"] is None)
+    if missing:
+        warnings.append(f"{missing} item(s) have no quantity: please fill it in.")
+    return {"items": items[:100], "columns": cols, "warnings": warnings}

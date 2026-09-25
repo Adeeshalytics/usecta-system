@@ -51,19 +51,21 @@ def get_price_stats_bulk(db: Session, item_ids: list[UUID]) -> dict[str, dict]:
     return {str(row["item_id"]): _stats(row) for row in rows}
 
 
-def previous_tender_lowest(db: Session, tender: Tender, item_ids: list) -> dict:
-    """item_id -> the lowest (USD) bid in the most recent earlier tender that priced it."""
+def previous_tender_lowest(db: Session, tender: Tender | None, item_ids: list) -> dict:
+    """item_id -> the lowest (USD) bid in the most recent earlier tender that priced
+    it. tender None: the most recent tender of all (e.g. for a buyer request)."""
     if not item_ids:
         return {}
     q = (
         db.query(HistoricalPrice, Tender, LocalAgent)
         .join(Tender, Tender.id == HistoricalPrice.tender_id)
         .outerjoin(LocalAgent, LocalAgent.id == HistoricalPrice.local_agent_id)
-        .filter(HistoricalPrice.item_id.in_(item_ids), HistoricalPrice.unit_price_usd.isnot(None),
-                Tender.id != tender.id)
+        .filter(HistoricalPrice.item_id.in_(item_ids), HistoricalPrice.unit_price_usd.isnot(None))
     )
-    if tender.closing_date:
-        q = q.filter(Tender.closing_date < tender.closing_date)
+    if tender is not None:
+        q = q.filter(Tender.id != tender.id)
+        if tender.closing_date:
+            q = q.filter(Tender.closing_date < tender.closing_date)
     latest: dict = {}  # item_id -> (tender sort key, lowest row)
     for hp, t, agent in q:
         key = (t.closing_date or datetime.min, t.reference)
