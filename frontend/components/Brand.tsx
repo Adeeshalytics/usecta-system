@@ -10,6 +10,13 @@ export const WEBSITE_LINKS = [
   { href: `${WEBSITE_URL}/contact`, label: "Contact" },
 ];
 
+/** How suppliers reach USECTA (shown in the supplier portal footer). */
+export const CONTACT = {
+  emails: ["info@usecta.com", "pavith@usecta.com"],
+  phones: ["+94 71 066 8255", "+94 71 945 1798"],
+  address: "33/5 Boruppa Road, Pallegunnepana, Kandy, Sri Lanka",
+};
+
 /** USECTA hexagon logo (public/usecta-logo.png). */
 export function Logo({ size = 32, className }: { size?: number; className?: string }) {
   return (
