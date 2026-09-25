@@ -14,8 +14,6 @@ const EMPTY: RegisterBody = {
   phone: "",
   email: "",
   password: "",
-  address: "",
-  website: "",
 };
 
 type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
@@ -86,20 +84,12 @@ export default function PortalRegister() {
           </div>
         </div>
         <div>
-          <label className="label">Website</label>
-          <input className="input" value={f.website} onChange={set("website")} placeholder="https://" />
-        </div>
-        <div>
-          <label className="label">Address</label>
-          <textarea className="input" rows={2} value={f.address} onChange={set("address")} />
-        </div>
-        <div>
           <label className="label">Email *</label>
           <input className="input" type="email" value={f.email} onChange={set("email")} required autoComplete="username" />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="label">Password * (8+ characters)</label>
+            <label className="label">Create a password *</label>
             <input
               className="input"
               type="password"
