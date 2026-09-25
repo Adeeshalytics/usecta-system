@@ -10,6 +10,7 @@ import asyncio
 import io
 import re
 import uuid
+import zipfile
 
 import pytest
 from fastapi import HTTPException, UploadFile
@@ -150,6 +151,27 @@ def test_storage_accepts_pdf_and_images_only(tmp_path, monkeypatch):
     assert exc.value.status_code == 415
     with pytest.raises(HTTPException):  # path traversal in a key
         storage.open_path("../../etc/passwd")
+
+
+def test_storage_word_only_when_allowed(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "UPLOAD_DIR", str(tmp_path))
+
+    def docx(extra: str | None = None) -> bytes:
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("word/document.xml", "<w:document/>")
+            if extra:
+                z.writestr(extra, "x")
+        return buf.getvalue()
+
+    with pytest.raises(HTTPException) as exc:  # supplier uploads: no Word files
+        asyncio.run(storage.save_upload(_upload(docx(), "letter.docx"), "t"))
+    assert exc.value.status_code == 415
+    ok = asyncio.run(storage.save_upload(_upload(docx(), "letter.docx"), "t", allow_word=True))
+    assert ok.key.endswith(".docx") and "wordprocessingml" in ok.content_type
+    for bad in (docx("word/vbaProject.bin"), b"PK\x03\x04 not a zip"):  # macros / broken zip
+        with pytest.raises(HTTPException):
+            asyncio.run(storage.save_upload(_upload(bad, "letter.docx"), "t", allow_word=True))
 
 
 def test_storage_size_limit(tmp_path, monkeypatch):

@@ -23,5 +23,6 @@ from app.models.portal import (  # noqa: F401
     DocumentRequirement,
     OfferDocument,
     OfferMessage,
+    ReferenceDocument,
     SupplierOffer,
 )

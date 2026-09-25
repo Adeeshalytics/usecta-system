@@ -11,13 +11,14 @@ from app.models.portal import (
     DocumentRequirement,
     OfferDocument,
     OfferMessage,
+    ReferenceDocument,
     SupplierOffer,
 )
 from app.models.price import ExchangeRate, TenderItem
 from app.models.supplier import Supplier
 from app.models.tender import Tender
 from app.models.user import Notification, User
-from app.schemas.portal import DocumentOut, MessageOut, RequirementOut, RequirementStatus
+from app.schemas.portal import DocumentOut, MessageOut, ReferenceOut, RequirementOut, RequirementStatus
 
 
 def f(v) -> float | None:
@@ -143,6 +144,38 @@ def stage2_all_approved(reqs: list[DocumentRequirement], docs: list[OfferDocumen
 def can_upload_stage2(offer: SupplierOffer, doc: OfferDocument | None) -> bool:
     """Suppliers upload while collecting documents; approved files stay locked."""
     return offer.status == "accepted" and (doc is None or doc.review_status != "approved")
+
+
+# ---------------------------------------------------------------- reference files
+def reference_out(r: ReferenceDocument) -> ReferenceOut:
+    return ReferenceOut(
+        id=r.id, kind=r.kind, doc_type=r.doc_type,
+        doc_label=DOC_TYPES.get(r.doc_type) if r.doc_type else None, title=r.title,
+        original_name=r.original_name, content_type=r.content_type, size_bytes=r.size_bytes,
+        uploaded_at=r.uploaded_at,
+    )
+
+
+def tender_references(db: Session, tender_id) -> list[ReferenceDocument]:
+    return (
+        db.query(ReferenceDocument)
+        .filter(ReferenceDocument.kind == "tender", ReferenceDocument.tender_id == tender_id)
+        .order_by(ReferenceDocument.uploaded_at)
+        .all()
+    )
+
+
+def samples(db: Session) -> list[ReferenceDocument]:
+    """The shared sample library, in document-list order (general ones last)."""
+    order = {t: i for i, (t, *_) in enumerate(DEFAULT_STAGE2)}
+    rows = db.query(ReferenceDocument).filter(ReferenceDocument.kind == "sample").all()
+    return sorted(rows, key=lambda r: (order.get(r.doc_type, 99), r.title.lower()))
+
+
+def samples_for(db: Session, reqs: list[DocumentRequirement]) -> list[ReferenceDocument]:
+    """Samples for the documents an accepted offer is asked for, plus general ones."""
+    types = {r.doc_type for r in reqs}
+    return [s for s in samples(db) if s.doc_type is None or s.doc_type in types]
 
 
 # ---------------------------------------------------------------- notifications

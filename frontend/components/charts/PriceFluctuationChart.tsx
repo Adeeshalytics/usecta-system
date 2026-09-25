@@ -13,6 +13,7 @@ import {
 import { api } from "@/lib/api";
 import type { PriceTrends } from "@/lib/types";
 import { useCurrency } from "@/lib/currency";
+import { fitAxis } from "@/lib/chart";
 
 export default function PriceFluctuationChart() {
   const { ccy } = useCurrency();
@@ -39,10 +40,17 @@ export default function PriceFluctuationChart() {
     () =>
       item?.points.map((p) => ({
         tender: p.tender.replace("SPMC/", ""),
-        lowest: ccy === "USD" ? p.lowest_usd ?? 0 : p.lowest_lkr,
+        lowest: ccy === "USD" ? p.lowest_usd : p.lowest_lkr,
       })) ?? [],
     [item, ccy]
   );
+
+  const axis = useMemo(() => fitAxis(chartData.map((d) => d.lowest)), [chartData]);
+  const axisFmt = (v: number) => {
+    const digits = Math.max(axis.decimals, ccy === "USD" ? 2 : 0);
+    const n = Number(v).toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    return ccy === "USD" ? `$${n}` : `Rs ${n}`;
+  };
 
   const fmt = (v: number) =>
     ccy === "USD"
@@ -126,7 +134,9 @@ export default function PriceFluctuationChart() {
             axisLine={{ stroke: "#2A2D3A" }}
             tickLine={false}
             width={80}
-            tickFormatter={fmt}
+            domain={axis.domain}
+            ticks={axis.ticks}
+            tickFormatter={axisFmt}
           />
           <Tooltip
             contentStyle={{
@@ -144,6 +154,7 @@ export default function PriceFluctuationChart() {
             strokeWidth={2}
             dot={{ fill: "#3B82F6", r: 4 }}
             activeDot={{ r: 6 }}
+            connectNulls
           />
         </LineChart>
       </ResponsiveContainer>

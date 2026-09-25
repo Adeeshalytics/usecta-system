@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Users } from "lucide-react";
+import { FileSignature, Users } from "lucide-react";
 import { api } from "@/lib/api";
 import type { Tender } from "@/lib/types";
 import { portalAdmin, type PortalSummary, type StaffOfferRow } from "@/lib/portal";
@@ -65,9 +65,14 @@ function ReviewQueue() {
             (Tenders → a tender → Supplier Portal).
           </p>
         </div>
-        <Link href="/supplier-portal/suppliers" className="btn-ghost">
-          <Users size={16} /> Suppliers{summary ? ` (${summary.suppliers})` : ""}
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/supplier-portal/samples" className="btn-ghost">
+            <FileSignature size={16} /> Sample documents
+          </Link>
+          <Link href="/supplier-portal/suppliers" className="btn-ghost">
+            <Users size={16} /> Suppliers{summary ? ` (${summary.suppliers})` : ""}
+          </Link>
+        </div>
       </div>
 
       {summary && (

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { STAFF_ROLES, api, clearTokens, getTokenRole } from "@/lib/api";
+import { Logo, WebsiteLink } from "@/components/Brand";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -34,6 +35,7 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-bg px-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
+          <Logo size={64} className="mx-auto mb-3" />
           <h1 className="text-xl font-semibold text-primary">USECTA</h1>
           <p className="text-xs text-muted uppercase tracking-widest mt-1">
             Procurement System
@@ -67,6 +69,9 @@ export default function LoginPage() {
             {loading ? "Signing in…" : "Sign in"}
           </button>
         </form>
+        <p className="mt-6 text-center text-xs">
+          <WebsiteLink />
+        </p>
       </div>
     </div>
   );

@@ -6,6 +6,7 @@ router:         tenders, offers, documents, messages (verification required
                 once REQUIRE_EMAIL_VERIFICATION is on).
 Both guards are applied where the routers are registered in app.main.
 """
+import os
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
@@ -19,7 +20,13 @@ from app.core.timeutil import utcnow
 from app.database import get_db
 from app.deps import require_supplier, require_supplier_account
 from app.models.item import Item
-from app.models.portal import STAGE2_STATUSES, DocumentRequirement, OfferDocument, SupplierOffer
+from app.models.portal import (
+    STAGE2_STATUSES,
+    DocumentRequirement,
+    OfferDocument,
+    ReferenceDocument,
+    SupplierOffer,
+)
 from app.models.price import TenderItem
 from app.models.supplier import Supplier
 from app.models.tender import Tender
@@ -40,6 +47,7 @@ from app.schemas.portal import (
     SupplierProfileUpdate,
 )
 from app.services import auth_tokens, offers as svc, portal_emails, storage
+from app.services.zips import safe_name, zip_response
 
 account_router = APIRouter(prefix="/api/portal", tags=["portal"])
 router = APIRouter(prefix="/api/portal", tags=["portal"])
@@ -184,7 +192,8 @@ def tender_detail(tender_id: UUID, user: User = Depends(require_supplier), db: S
         )
         for ti, item in rows
     ]
-    return PortalTenderDetail(**base.model_dump(), items=items)
+    references = [svc.reference_out(r) for r in svc.tender_references(db, t.id)]
+    return PortalTenderDetail(**base.model_dump(), items=items, references=references)
 
 
 # ---------------------------------------------------------------- offers
@@ -232,6 +241,7 @@ def _offer_out(db: Session, o: SupplierOffer, ti: TenderItem, item, t: Tender, d
         stage2_missing=svc.stage2_missing(reqs, docs, o),
         can_upload_documents=o.status == "accepted",
         saq_required=o.saq_required,
+        samples=[svc.reference_out(r) for r in svc.samples_for(db, reqs)] if reqs else [],
     )
 
 
@@ -482,6 +492,42 @@ def download_document(doc_id: UUID, user: User = Depends(require_supplier), db: 
     doc, _ = _own_document(db, user, doc_id)
     return FileResponse(storage.open_path(doc.storage_key), media_type=doc.content_type,
                         filename=doc.original_name or f"{doc.doc_type}")
+
+
+# ---------------------------------------------------------------- reference files
+@router.get("/references/{ref_id}/file")
+def download_reference(ref_id: UUID, user: User = Depends(require_supplier), db: Session = Depends(get_db)):
+    """A tender's reference document (tender published), or a sample document
+    (once the supplier has an accepted offer: samples come after acceptance)."""
+    r = db.query(ReferenceDocument).filter(ReferenceDocument.id == ref_id).first()
+    if r and r.kind == "tender":
+        allowed = db.query(Tender.id).filter(Tender.id == r.tender_id, Tender.published_to_portal.is_(True)).first()
+    elif r and r.kind == "sample":
+        allowed = (
+            db.query(SupplierOffer.id)
+            .filter(SupplierOffer.supplier_id == user.supplier_id, SupplierOffer.status.in_(STAGE2_STATUSES))
+            .first()
+        )
+    else:
+        allowed = None
+    if not allowed:
+        raise HTTPException(status_code=404, detail="File not found")
+    return FileResponse(storage.open_path(r.storage_key), media_type=r.content_type,
+                        filename=r.original_name or r.title)
+
+
+@router.get("/offers/{offer_id}/samples.zip")
+def download_samples(offer_id: UUID, user: User = Depends(require_supplier), db: Session = Depends(get_db)):
+    """Every sample document for an accepted offer's document list, in one zip."""
+    o, ti, item, t = _own_offer(db, user, offer_id)
+    if o.status not in STAGE2_STATUSES:
+        raise HTTPException(status_code=409, detail="Sample documents are available once the offer is accepted")
+    reqs = svc.applicable(svc.requirements(db, t.id), o, _offer_supplier(db, o))
+    entries = [
+        (f"{safe_name(r.title)}{os.path.splitext(r.original_name or r.storage_key)[1]}", r.storage_key)
+        for r in svc.samples_for(db, reqs)
+    ]
+    return zip_response(entries, f"USECTA sample documents - item {ti.item_number or ''}.zip")
 
 
 # ---------------------------------------------------------------- messages

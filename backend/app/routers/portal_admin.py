@@ -2,14 +2,10 @@
 decide, message suppliers, manage supplier accounts. Staff-only (guard applied
 in app.main)."""
 import os
-import re
-import tempfile
-import zipfile
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
-from starlette.background import BackgroundTask
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -25,6 +21,7 @@ from app.models.portal import (
     DocumentRequirement,
     OfferDocument,
     OfferMessage,
+    ReferenceDocument,
     SupplierOffer,
 )
 from app.models.price import HistoricalPrice, LocalAgent, TenderItem
@@ -45,6 +42,7 @@ from app.schemas.portal import (
     MessageCreate,
     PortalSummary,
     PortalTenderSettings,
+    ReferenceOut,
     RequirementIn,
     RequirementOut,
     SaqUpdate,
@@ -53,6 +51,7 @@ from app.schemas.portal import (
     SupplierUserOut,
 )
 from app.services import offers as svc, portal_emails, storage
+from app.services.zips import safe_name, zip_response
 
 router = APIRouter(prefix="/api/portal-admin", tags=["portal-admin"])
 
@@ -115,6 +114,7 @@ def _tender_portal(db: Session, t: Tender) -> AdminTenderPortal:
         published_to_portal=t.published_to_portal, portal_title=t.portal_title,
         portal_intro=t.portal_intro, portal_deadline=t.portal_deadline, items=items,
         requirements=[RequirementOut.model_validate(r) for r in svc.requirements(db, t.id)],
+        references=[svc.reference_out(r) for r in svc.tender_references(db, t.id)],
     )
 
 
@@ -460,40 +460,13 @@ def review_document(doc_id: UUID, body: DocReview, staff: User = Depends(require
 
 
 # ---------------------------------------------------------------- zip downloads
-_UNSAFE = re.compile(r'[\\/:*?"<>|\x00-\x1f]+')
-
-
-def _safe(name: str) -> str:
-    return _UNSAFE.sub("_", name or "").strip(" .")[:120] or "file"
-
-
-def _zip_response(entries: list[tuple[str, str]], filename: str) -> FileResponse:
-    """entries: (path inside zip, storage key). Built in a temp file that is
-    deleted after it has been sent."""
-    if not entries:
-        raise HTTPException(status_code=404, detail="No documents to download")
-    fd, path = tempfile.mkstemp(suffix=".zip")
-    os.close(fd)
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zf:
-        used: set[str] = set()
-        for arc, key in entries:
-            name, n = arc, 2
-            while name in used:  # same name twice: add a counter
-                stem, ext = os.path.splitext(arc)
-                name, n = f"{stem} ({n}){ext}", n + 1
-            used.add(name)
-            zf.write(storage.open_path(key), name)
-    return FileResponse(path, media_type="application/zip", filename=filename,
-                        background=BackgroundTask(os.remove, path))
-
-
 def _offer_entries(db: Session, o: SupplierOffer, prefix: str, labels: dict) -> list[tuple[str, str]]:
     out = []
     for d in svc.current_documents(db, o.id):
         label = labels.get(d.requirement_id) or DOC_TYPES.get(d.doc_type, d.doc_type)
         ext = os.path.splitext(d.original_name or "")[1] or os.path.splitext(d.storage_key)[1]
-        base = _safe(os.path.splitext(d.original_name or d.doc_type)[0])
-        out.append((f"{prefix}{_safe(label)} - {base}{ext}", d.storage_key))
+        base = safe_name(os.path.splitext(d.original_name or d.doc_type)[0])
+        out.append((f"{prefix}{safe_name(label)} - {base}{ext}", d.storage_key))
     return out
 
 
@@ -504,8 +477,8 @@ def offer_documents_zip(offer_id: UUID, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Offer not found")
     o, ti, item, t, s = row
     labels = {r.id: r.label for r in svc.requirements(db, t.id)}
-    name = _safe(f"{t.reference} item {ti.item_number or ''} {s.name}")
-    return _zip_response(_offer_entries(db, o, "", labels), f"{name}.zip")
+    name = safe_name(f"{t.reference} item {ti.item_number or ''} {s.name}")
+    return zip_response(_offer_entries(db, o, "", labels), f"{name}.zip")
 
 
 @router.get("/tenders/{tender_id}/documents.zip")
@@ -519,9 +492,9 @@ def tender_documents_zip(tender_id: UUID, db: Session = Depends(get_db)):
         .order_by(TenderItem.item_number, Supplier.name).all()
     )
     for o, ti, item, _t, s in rows:
-        folder = f"{ti.item_number or 0:02d} {_safe(svc.item_name(ti, item))}/{_safe(s.name)}/"
+        folder = f"{ti.item_number or 0:02d} {safe_name(svc.item_name(ti, item))}/{safe_name(s.name)}/"
         entries += _offer_entries(db, o, folder, labels)
-    return _zip_response(entries, f"{_safe(t.reference)} accepted offer documents.zip")
+    return zip_response(entries, f"{safe_name(t.reference)} accepted offer documents.zip")
 
 
 @router.get("/documents/{doc_id}/file")
@@ -536,6 +509,75 @@ def download_document(doc_id: UUID, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Document not found")
     return FileResponse(storage.open_path(doc.storage_key), media_type=doc.content_type,
                         filename=doc.original_name or doc.doc_type)
+
+
+# ---------------------------------------------------------------- reference files
+# Files USECTA gives suppliers: reference documents per tender and the shared
+# sample library (sample letters, blank forms). PDF, images or Word.
+def _reference(db: Session, ref_id: UUID) -> ReferenceDocument:
+    r = db.query(ReferenceDocument).filter(ReferenceDocument.id == ref_id).first()
+    if not r:
+        raise HTTPException(status_code=404, detail="File not found")
+    return r
+
+
+async def _store_reference(db: Session, staff: User, file: UploadFile, title: str, **fields) -> None:
+    title = title.strip()
+    if not title:
+        raise HTTPException(status_code=422, detail="Please give the file a title")
+    stored = await storage.save_upload(file, f"reference/{fields['kind']}", allow_word=True)
+    db.add(ReferenceDocument(title=title[:300], storage_key=stored.key, original_name=stored.original_name,
+                             content_type=stored.content_type, size_bytes=stored.size,
+                             uploaded_by=staff.id, **fields))
+    db.commit()
+
+
+@router.get("/samples", response_model=list[ReferenceOut])
+def list_samples(db: Session = Depends(get_db)):
+    return [svc.reference_out(r) for r in svc.samples(db)]
+
+
+@router.post("/samples", response_model=list[ReferenceOut], status_code=201)
+async def upload_sample(
+    title: str = Form(...),
+    doc_type: str = Form(""),  # empty = general sample, offered with every accepted offer
+    file: UploadFile = File(...),
+    staff: User = Depends(require_staff),
+    db: Session = Depends(get_db),
+):
+    if doc_type and doc_type not in DOC_TYPES:
+        raise HTTPException(status_code=400, detail="Unknown document type")
+    await _store_reference(db, staff, file, title, kind="sample", doc_type=doc_type or None)
+    return [svc.reference_out(r) for r in svc.samples(db)]
+
+
+@router.post("/tenders/{tender_id}/references", response_model=AdminTenderPortal, status_code=201)
+async def upload_tender_reference(
+    tender_id: UUID,
+    title: str = Form(...),
+    file: UploadFile = File(...),
+    staff: User = Depends(require_staff),
+    db: Session = Depends(get_db),
+):
+    t = _tender(db, tender_id)
+    await _store_reference(db, staff, file, title, kind="tender", tender_id=t.id)
+    return _tender_portal(db, t)
+
+
+@router.delete("/references/{ref_id}", status_code=204)
+def delete_reference(ref_id: UUID, db: Session = Depends(get_db)):
+    r = _reference(db, ref_id)
+    key = r.storage_key
+    db.delete(r)
+    db.commit()
+    storage.delete(key)
+
+
+@router.get("/references/{ref_id}/file")
+def download_reference(ref_id: UUID, db: Session = Depends(get_db)):
+    r = _reference(db, ref_id)
+    return FileResponse(storage.open_path(r.storage_key), media_type=r.content_type,
+                        filename=r.original_name or r.title)
 
 
 # ---------------------------------------------------------------- suppliers

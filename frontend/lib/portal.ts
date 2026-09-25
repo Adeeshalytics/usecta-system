@@ -96,8 +96,23 @@ export interface PortalItem {
   my_offers: MyOfferBrief[];
 }
 
+/** A file USECTA gives suppliers: a tender reference document or a sample
+ *  (sample letter / blank form) from the shared library. */
+export interface ReferenceDoc {
+  id: string;
+  kind: "tender" | "sample";
+  doc_type: string | null; // sample: the document it is a sample of; null = general
+  doc_label: string | null;
+  title: string;
+  original_name: string | null;
+  content_type: string | null;
+  size_bytes: number | null;
+  uploaded_at: string;
+}
+
 export interface PortalTenderDetail extends PortalTenderSummary {
   items: PortalItem[];
+  references: ReferenceDoc[];
 }
 
 export interface OfferFields {
@@ -189,6 +204,7 @@ export interface OfferDetail extends Offer {
   stage2_missing: string[];
   can_upload_documents: boolean;
   saq_required: boolean;
+  samples: ReferenceDoc[];
 }
 
 // staff side
@@ -218,6 +234,7 @@ export interface AdminTenderPortal {
   portal_deadline: string | null;
   items: AdminItemRow[];
   requirements: Requirement[];
+  references: ReferenceDoc[];
 }
 
 export interface StaffOfferRow {
@@ -312,6 +329,20 @@ export interface RegisterBody {
 }
 
 const json = (body: unknown) => ({ method: "POST", body: JSON.stringify(body) });
+
+/** PDFs and images open in a new tab; Word files download. */
+function showReference(path: string, ref: ReferenceDoc) {
+  const viewable = /^(application\/pdf|image\/)/.test(ref.content_type ?? "");
+  return viewable ? openFile(path) : downloadFile(path, ref.original_name ?? ref.title);
+}
+
+function referenceForm(title: string, file: File, docType?: string) {
+  const fd = new FormData();
+  fd.append("title", title);
+  if (docType !== undefined) fd.append("doc_type", docType);
+  fd.append("file", file);
+  return { method: "POST", body: fd };
+}
 const patch = (body: unknown) => ({ method: "PATCH", body: JSON.stringify(body) });
 
 // ---------------------------------------------------------------- supplier API
@@ -388,6 +419,9 @@ export const portal = {
     request<PortalNotification>(`/api/portal/notifications/${id}/read`, { method: "POST" }),
   markAllNotificationsRead: () =>
     request<{ status: string }>("/api/portal/notifications/read-all", { method: "POST" }),
+  openReference: (ref: ReferenceDoc) => showReference(`/api/portal/references/${ref.id}/file`, ref),
+  downloadSamples: (offerId: string, filename: string) =>
+    downloadFile(`/api/portal/offers/${offerId}/samples.zip`, filename),
 };
 
 // ---------------------------------------------------------------- staff API
@@ -452,6 +486,17 @@ export const portalAdmin = {
   suppliers: () => request<AdminSupplierRow[]>("/api/portal-admin/suppliers"),
   updateSupplier: (id: string, body: { status?: string; trader_id?: string | null }) =>
     request<AdminSupplierRow>(`/api/portal-admin/suppliers/${id}`, patch(body)),
+  samples: () => request<ReferenceDoc[]>("/api/portal-admin/samples"),
+  uploadSample: (title: string, docType: string, file: File) =>
+    request<ReferenceDoc[]>("/api/portal-admin/samples", referenceForm(title, file, docType)),
+  uploadTenderReference: (tenderId: string, title: string, file: File) =>
+    request<AdminTenderPortal>(
+      `/api/portal-admin/tenders/${tenderId}/references`,
+      referenceForm(title, file)
+    ),
+  deleteReference: (id: string) =>
+    request<void>(`/api/portal-admin/references/${id}`, { method: "DELETE" }),
+  openReference: (ref: ReferenceDoc) => showReference(`/api/portal-admin/references/${ref.id}/file`, ref),
   verifyUser: (supplierId: string, userId: string) =>
     request<AdminSupplierRow>(
       `/api/portal-admin/suppliers/${supplierId}/users/${userId}/verify`,

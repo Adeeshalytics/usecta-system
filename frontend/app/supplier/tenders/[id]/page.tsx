@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, ChevronDown, ChevronRight, Plus, Search } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronRight, FileText, Plus, Search } from "lucide-react";
 import { portal, type PortalTenderDetail } from "@/lib/portal";
 import CountdownBadge from "@/components/shared/CountdownBadge";
 import OfferStatusBadge from "@/components/portal/OfferStatusBadge";
-import { formatDateTime, formatPrice, formatQty } from "@/components/portal/format";
+import OfferProgress from "@/components/portal/OfferProgress";
+import { formatDateTime, formatPrice, formatQty, formatSize } from "@/components/portal/format";
 
 export default function PortalTender() {
   const { id } = useParams() as { id: string };
@@ -68,6 +69,21 @@ export default function PortalTender() {
           Quotations due <span className="text-primary">{formatDateTime(t.deadline)}</span> (Sri Lanka time) ·{" "}
           {t.item_count} items
         </p>
+        {t.references.length > 0 && (
+          <div className="pt-2 space-y-1.5">
+            <div className="label">Reference documents</div>
+            <div className="flex flex-wrap gap-2">
+              {t.references.map((r) => (
+                <button key={r.id} onClick={() => portal.openReference(r).catch((e) => setError(e.message))}
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-border text-sm text-accent hover:border-accent/50">
+                  <FileText size={14} className="shrink-0" />
+                  {r.title}
+                  <span className="text-xs text-muted">{formatSize(r.size_bytes)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {t.intro && <p className="text-sm text-primary whitespace-pre-line pt-2">{t.intro}</p>}
         {!t.is_open && (
           <p className="text-sm text-warning pt-2">
@@ -116,13 +132,17 @@ export default function PortalTender() {
                 </div>
               )}
               {i.my_offers.length > 0 && (
-                <div className="ml-7 flex flex-wrap gap-2">
+                <div className="ml-7 space-y-2">
                   {i.my_offers.map((o) => (
                     <Link key={o.id} href={`/supplier/offers/${o.id}`}
-                      className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border border-border text-xs hover:border-accent/50">
-                      <OfferStatusBadge status={o.status} />
-                      <span className="mono text-primary">{formatPrice(o.unit_price, o.currency)}</span>
-                      {o.manufacturer_name && <span className="text-muted">{o.manufacturer_name}</span>}
+                      className="block rounded-md border border-border px-3 py-2 hover:border-accent/50">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="text-muted">Your offer</span>
+                        <span className="mono text-primary">{formatPrice(o.unit_price, o.currency)}</span>
+                        {o.manufacturer_name && <span className="text-muted">{o.manufacturer_name}</span>}
+                        <span className="ml-auto"><OfferStatusBadge status={o.status} /></span>
+                      </div>
+                      <OfferProgress status={o.status} size="sm" className="mt-1 max-w-xl" />
                     </Link>
                   ))}
                 </div>

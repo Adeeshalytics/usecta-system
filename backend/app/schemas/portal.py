@@ -110,8 +110,22 @@ class PortalItem(BaseModel):
     my_offers: list[MyOfferBrief] = []
 
 
+class ReferenceOut(BaseModel):
+    """A file USECTA gives suppliers: a tender reference document or a sample."""
+    id: UUID
+    kind: str  # tender / sample
+    doc_type: str | None = None  # sample: the document it is a sample of (None = general)
+    doc_label: str | None = None
+    title: str
+    original_name: str | None
+    content_type: str | None
+    size_bytes: int | None
+    uploaded_at: UtcTime
+
+
 class PortalTenderDetail(PortalTenderSummary):
     items: list[PortalItem] = []
+    references: list[ReferenceOut] = []  # shown under the tender title
 
 
 # ---------- offers ----------
@@ -252,6 +266,8 @@ class OfferDetail(OfferOut):
     stage2_missing: list[str] = []
     can_upload_documents: bool = False
     saq_required: bool = False
+    # Sample letters / blank forms for the documents asked for (after acceptance).
+    samples: list[ReferenceOut] = []
 
 
 # ---------- staff side ----------
@@ -300,6 +316,7 @@ class AdminTenderPortal(BaseModel):
     portal_deadline: LocalTime | None
     items: list[AdminItemRow]
     requirements: list[RequirementOut] = []
+    references: list[ReferenceOut] = []
 
 
 class StaffOfferRow(BaseModel):

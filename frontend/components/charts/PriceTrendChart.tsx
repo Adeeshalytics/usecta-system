@@ -12,6 +12,7 @@ import {
 } from "recharts";
 import type { PriceHistoryRow } from "@/lib/types";
 import { useCurrency } from "@/lib/currency";
+import { fitAxis } from "@/lib/chart";
 
 const COLORS = [
   "#3B82F6",
@@ -55,6 +56,15 @@ export default function PriceTrendChart({ rows }: { rows: PriceHistoryRow[] }) {
     return point;
   });
 
+  const axis = fitAxis(data.flatMap((p) => agents.map((a) => p[a] as number | undefined)));
+  const axisFmt = (v: number) => {
+    const n = Number(v).toLocaleString(undefined, {
+      minimumFractionDigits: axis.decimals,
+      maximumFractionDigits: axis.decimals,
+    });
+    return ccy === "USD" ? `$${n}` : `Rs ${n}`;
+  };
+
   return (
     <ResponsiveContainer width="100%" height={320}>
       <LineChart data={data} margin={{ top: 8, right: 16, bottom: 8, left: 8 }}>
@@ -63,9 +73,10 @@ export default function PriceTrendChart({ rows }: { rows: PriceHistoryRow[] }) {
         <YAxis
           stroke="#6B7280"
           fontSize={12}
-          tickFormatter={(v) =>
-            ccy === "USD" ? `$${v}` : `Rs ${Number(v).toLocaleString()}`
-          }
+          width={80}
+          domain={axis.domain}
+          ticks={axis.ticks}
+          tickFormatter={axisFmt}
         />
         <Tooltip
           contentStyle={{

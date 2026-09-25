@@ -7,8 +7,10 @@ kept by the caller in the database. Swapping this module for S3-compatible
 storage later only needs these three functions to change.
 """
 import hashlib
+import io
 import os
 import uuid
+import zipfile
 from dataclasses import dataclass
 
 from fastapi import HTTPException, UploadFile
@@ -21,6 +23,18 @@ _SIGNATURES = {
     b"\xff\xd8\xff": ("image/jpeg", ".jpg"),
     b"\x89PNG\r\n\x1a\n": ("image/png", ".png"),
 }
+DOCX = ("application/vnd.openxmlformats-officedocument.wordprocessingml.document", ".docx")
+
+
+def _is_docx(data: bytes) -> bool:
+    """A Word document (.docx) without macros."""
+    if not data.startswith(b"PK\x03\x04"):
+        return False
+    try:
+        names = set(zipfile.ZipFile(io.BytesIO(data)).namelist())
+    except zipfile.BadZipFile:
+        return False
+    return "word/document.xml" in names and not any(n.endswith("vbaProject.bin") for n in names)
 
 
 @dataclass
@@ -43,8 +57,9 @@ def _abs_path(key: str) -> str:
     return path
 
 
-async def save_upload(upload: UploadFile, folder: str) -> StoredFile:
-    """Validate and store an upload (PDF, JPG or PNG up to MAX_UPLOAD_MB)."""
+async def save_upload(upload: UploadFile, folder: str, allow_word: bool = False) -> StoredFile:
+    """Validate and store an upload (PDF, JPG or PNG up to MAX_UPLOAD_MB).
+    allow_word: also accept Word .docx (sample letters suppliers fill in)."""
     limit = settings.MAX_UPLOAD_MB * 1024 * 1024
     data = await upload.read(limit + 1)
     if len(data) > limit:
@@ -54,8 +69,11 @@ async def save_upload(upload: UploadFile, folder: str) -> StoredFile:
     if not data:
         raise HTTPException(status_code=400, detail="File is empty")
     kind = next((v for sig, v in _SIGNATURES.items() if data.startswith(sig)), None)
+    if not kind and allow_word and _is_docx(data):
+        kind = DOCX
     if not kind:
-        raise HTTPException(status_code=415, detail="Only PDF, JPG and PNG files are accepted")
+        types = "PDF, JPG, PNG and Word (.docx)" if allow_word else "PDF, JPG and PNG"
+        raise HTTPException(status_code=415, detail=f"Only {types} files are accepted")
     content_type, ext = kind
 
     key = f"{folder.strip('/')}/{uuid.uuid4().hex}{ext}"

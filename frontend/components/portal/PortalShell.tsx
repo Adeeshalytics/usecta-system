@@ -8,6 +8,7 @@ import { clearTokens, getToken, getTokenRole } from "@/lib/api";
 import { portal, type PortalMe } from "@/lib/portal";
 import { cn } from "@/lib/utils";
 import NotificationBell from "./NotificationBell";
+import { Logo, WebsiteLink } from "@/components/Brand";
 
 // Pages a visitor can open without signing in.
 const PUBLIC = [
@@ -75,10 +76,13 @@ export default function PortalShell({ children }: { children: React.ReactNode })
       <div className="min-h-screen flex flex-col">
         <header className="border-b border-border bg-surface">
           <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
-            <Link href="/supplier" className="flex flex-col leading-tight">
-              <span className="text-sm font-semibold text-primary tracking-tight">USECTA</span>
-              <span className="text-[11px] text-muted uppercase tracking-widest">
-                Tender Portal
+            <Link href="/supplier" className="flex items-center gap-3 shrink-0">
+              <Logo size={32} />
+              <span className="flex flex-col leading-tight">
+                <span className="text-sm font-semibold text-primary tracking-tight">USECTA</span>
+                <span className="text-[11px] text-muted uppercase tracking-widest">
+                  Tender Portal
+                </span>
               </span>
             </Link>
             {signedIn ? (
@@ -133,7 +137,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
           )}
         </main>
         <footer className="border-t border-border py-4 text-center text-[11px] text-muted">
-          USECTA · Tender Portal
+          USECTA · Tender Portal · <WebsiteLink />
         </footer>
       </div>
     </MeContext.Provider>

@@ -53,7 +53,8 @@ def send_password_reset_email(user: User, raw_token: str) -> bool:
 
 
 _STATUS_TEXT = {
-    "accepted": "has been ACCEPTED. Please sign in to upload the supporting documents.",
+    "accepted": "has been ACCEPTED. Please sign in to upload the supporting documents; sample letters "
+    "and forms are on the offer page.",
     "rejected": "was not accepted.",
 }
 

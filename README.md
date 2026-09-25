@@ -105,4 +105,7 @@ npm run dev
     MAL, POA by default, plus custom ones), supplier upload + submit, per-document
     approve / request replacement, automatic completion, zip downloads per offer and per
     tender.
+  - Reference files: tender reference documents (shown under the tender title) and a
+    shared sample library (sample letters / blank forms, PDF or Word) that suppliers get
+    once an offer is accepted, one by one or as a zip. Step-by-step progress bar per offer.
   - Phase D: deployment (Oracle Cloud, `usecta.com` subdomain, HTTPS, backups).

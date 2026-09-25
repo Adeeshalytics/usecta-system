@@ -8,6 +8,7 @@ import { STAGE2_STATUSES, portalAdmin, type StaffOfferDetail } from "@/lib/porta
 import StaffStage2 from "@/components/portal/StaffStage2";
 import { useCurrency } from "@/lib/currency";
 import OfferStatusBadge from "@/components/portal/OfferStatusBadge";
+import OfferProgress from "@/components/portal/OfferProgress";
 import MessageThread from "@/components/portal/MessageThread";
 import QuotedPrice from "@/components/shared/QuotedPrice";
 import { formatDateTime, formatQty, formatSize } from "@/components/portal/format";
@@ -104,6 +105,13 @@ export default function ReviewOffer() {
           </p>
         </div>
         <OfferStatusBadge status={o.status} />
+      </div>
+
+      <div className="card px-4 pt-2 pb-3">
+        <OfferProgress
+          status={o.status}
+          actionNeeded={o.requirements.some((r) => r.document?.review_status === "replace_requested")}
+        />
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6">

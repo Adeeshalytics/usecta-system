@@ -9,6 +9,7 @@ import { useCurrency } from "@/lib/currency";
 import { formatDate } from "@/lib/utils";
 import { formatQty } from "@/components/portal/format";
 import RequirementsEditor from "@/components/portal/RequirementsEditor";
+import { ReferenceList, ReferenceUpload } from "@/components/portal/ReferenceFiles";
 
 // Deadlines are Sri Lanka wall-clock times, stored without a timezone.
 const toInput = (v: string | null) => (v ? v.slice(0, 16) : "");
@@ -127,6 +128,34 @@ export default function TenderPortalSettings() {
           )}
           {msg && <span className={msg.ok ? "text-sm text-success" : "text-sm text-danger"}>{msg.text}</span>}
         </div>
+      </div>
+
+      <div className="card p-5 space-y-4">
+        <div>
+          <h2 className="text-sm font-medium text-primary">Reference documents for suppliers</h2>
+          <p className="text-[11px] text-muted">
+            Shown under the tender title on the supplier portal (e.g. tender instructions, specifications).
+            Sample letters for the supporting documents are shared by all tenders:{" "}
+            <Link href="/supplier-portal/samples" className="text-accent hover:underline">Sample documents</Link>.
+          </p>
+        </div>
+        <ReferenceList
+          files={t.references}
+          empty="No reference documents."
+          onOpen={(r) => portalAdmin.openReference(r).catch((e) => setMsg({ ok: false, text: e.message }))}
+          onDelete={async (r) => {
+            try {
+              await portalAdmin.deleteReference(r.id);
+              setT({ ...t, references: t.references.filter((x) => x.id !== r.id) });
+            } catch (e) {
+              setMsg({ ok: false, text: e instanceof Error ? e.message : "Could not delete" });
+            }
+          }}
+        />
+        <ReferenceUpload
+          titlePlaceholder="e.g. Tender instructions"
+          onUpload={async (title, file) => setT(await portalAdmin.uploadTenderReference(id, title, file))}
+        />
       </div>
 
       <RequirementsEditor tender={t} onSaved={setT} />

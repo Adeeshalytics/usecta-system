@@ -53,6 +53,32 @@ DEFAULT_STAGE2 = (
 )
 
 
+class ReferenceDocument(Base):
+    """A file USECTA gives suppliers to read, never one they upload.
+
+    kind "tender": reference documents for one tender, listed under its title.
+    kind "sample": the shared sample library (e.g. a sample Manufacturer
+    Authorization Letter). A sample for a doc_type is offered next to that
+    document once an offer is accepted; doc_type None = general, offered with
+    every accepted offer."""
+
+    __tablename__ = "reference_documents"
+
+    id = uuid_pk()
+    kind = Column(String(10), nullable=False, index=True)
+    tender_id = Column(
+        UUID(as_uuid=True), ForeignKey("tenders.id", ondelete="CASCADE"), index=True
+    )
+    doc_type = Column(String(20))
+    title = Column(String(300), nullable=False)
+    storage_key = Column(String(500), nullable=False)
+    original_name = Column(String(500))
+    content_type = Column(String(100))
+    size_bytes = Column(Integer)
+    uploaded_by = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
+    uploaded_at = created_at()
+
+
 class DocumentRequirement(Base):
     """A document suppliers must provide after their offer is accepted (stage 2).
     Defined per tender; doc_type OTHER lets staff ask for anything by label."""

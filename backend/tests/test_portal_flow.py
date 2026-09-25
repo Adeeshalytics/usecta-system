@@ -30,6 +30,15 @@ PDF = b"%PDF-1.4\n% test document\n"
 PNG = b"\x89PNG\r\n\x1a\nfake image"
 
 
+def docx() -> bytes:
+    """A minimal Word document (a zip with word/document.xml)."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("[Content_Types].xml", "<Types/>")
+        z.writestr("word/document.xml", "<w:document/>")
+    return buf.getvalue()
+
+
 def h(token: str) -> dict:
     return {"Authorization": f"Bearer {token}"}
 
@@ -316,6 +325,64 @@ def test_stage2_documents(env, monkeypatch):
     names = zipfile.ZipFile(io.BytesIO(z.content)).namelist()
     assert names and all(n.startswith("01 Amoxicillin Trihydrate BP 2024/_Test Supplier 0/") for n in names)
     assert client.get(f"/api/portal-admin/offers/{oid}/documents.zip", headers=a).status_code == 403
+
+
+def test_reference_documents_and_samples(env):
+    a, b, staff = h(env["a"]), h(env["b"]), h(env["staff"])
+    oid = env["offer_id"]  # accepted (and completed) in the tests above
+    created = []
+
+    def sample(title, doc_type, name, data, mime="application/pdf"):
+        r = client.post("/api/portal-admin/samples", headers=staff, data={"title": title, "doc_type": doc_type},
+                        files={"file": (name, data, mime)})
+        if r.status_code == 201:
+            created.append(next(x["id"] for x in r.json() if x["title"] == title))
+        return r
+
+    try:
+        # Tender reference document: staff upload, suppliers see it under the tender.
+        r = client.post(f"/api/portal-admin/tenders/{env['tender']}/references", headers=staff,
+                        data={"title": "Tender instructions"}, files={"file": ("instructions.pdf", PDF, "application/pdf")})
+        assert r.status_code == 201, r.text
+        ref = r.json()["references"][0]
+        created.append(ref["id"])
+        seen = client.get(f"/api/portal/tenders/{env['tender']}", headers=b).json()["references"]
+        assert [x["title"] for x in seen] == ["Tender instructions"]
+        assert client.get(f"/api/portal/references/{ref['id']}/file", headers=b).content == PDF
+
+        # Sample library: PDF or Word; titles required; known document types only.
+        mal = "_Test sample MAL"
+        assert sample(mal, "MAL", "mal.docx", docx(),
+                      "application/vnd.openxmlformats-officedocument.wordprocessingml.document").status_code == 201
+        assert sample("_Test sample general", "", "guide.pdf", PDF).status_code == 201
+        assert sample("_Test sample COA", "COA", "coa.pdf", PDF).status_code == 201  # not asked for after acceptance
+        assert sample("_Test bad type", "NOPE", "x.pdf", PDF).status_code == 400
+        assert sample("  ", "MAL", "x.pdf", PDF).status_code == 422
+        assert sample("_Test exe", "MAL", "x.pdf", b"MZ\x90\x00").status_code == 415
+        lib = {x["title"]: x for x in client.get("/api/portal-admin/samples", headers=staff).json()}
+        assert lib[mal]["doc_label"] == "Manufacturer Authorization Letter" and lib[mal]["original_name"] == "mal.docx"
+
+        # Samples come with an accepted offer: the matching ones plus general ones.
+        offer = client.get(f"/api/portal/offers/{oid}", headers=a).json()
+        titles = {x["title"] for x in offer["samples"]}
+        assert {mal, "_Test sample general"} <= titles and "_Test sample COA" not in titles
+        z = client.get(f"/api/portal/offers/{oid}/samples.zip", headers=a)
+        assert z.status_code == 200
+        names = zipfile.ZipFile(io.BytesIO(z.content)).namelist()
+        assert "_Test sample MAL.docx" in names and "_Test sample general.pdf" in names
+        assert client.get(f"/api/portal/offers/{oid}/samples.zip", headers=b).status_code == 404  # not theirs
+        assert client.get(f"/api/portal/references/{lib[mal]['id']}/file", headers=a).status_code == 200
+        # Supplier b has no accepted offer yet, so no samples.
+        assert client.get(f"/api/portal/references/{lib[mal]['id']}/file", headers=b).status_code == 404
+        draft = client.post(f"/api/portal/items/{env['items'][1]}/offers", headers=a).json()
+        assert draft["samples"] == []
+        assert client.get(f"/api/portal/offers/{draft['id']}/samples.zip", headers=a).status_code == 409
+        client.delete(f"/api/portal/offers/{draft['id']}", headers=a)
+    finally:
+        for rid in created:  # the sample library is shared: leave only real files behind
+            assert client.delete(f"/api/portal-admin/references/{rid}", headers=staff).status_code == 204
+    assert client.get(f"/api/portal/tenders/{env['tender']}", headers=b).json()["references"] == []
+    assert client.get(f"/api/portal/references/{ref['id']}/file", headers=b).status_code == 404
 
 
 def test_supplied_before_skips_saq(env):

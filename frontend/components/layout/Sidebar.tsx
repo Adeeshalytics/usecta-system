@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { portalAdmin } from "@/lib/portal";
+import { Logo, WebsiteLink } from "@/components/Brand";
 
 const NAV: {
   href: string;
@@ -49,7 +50,8 @@ export default function Sidebar() {
 
   return (
     <aside className="w-60 shrink-0 h-screen sticky top-0 border-r border-border bg-surface flex flex-col">
-      <div className="h-16 flex items-center px-5 border-b border-border">
+      <div className="h-16 flex items-center gap-3 px-5 border-b border-border">
+        <Logo size={32} />
         <div className="flex flex-col leading-tight">
           <span className="text-sm font-semibold text-primary tracking-tight">
             USECTA
@@ -86,8 +88,9 @@ export default function Sidebar() {
           );
         })}
       </nav>
-      <div className="px-4 py-3 border-t border-border text-[11px] text-muted">
-        v0.2.0
+      <div className="px-4 py-3 border-t border-border text-[11px] text-muted flex items-center justify-between">
+        <WebsiteLink />
+        <span>v0.2.0</span>
       </div>
     </aside>
   );

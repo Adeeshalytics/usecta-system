@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CheckCircle2, FileText, Search, Send, ShieldCheck } from "lucide-react";
 import { getToken, getTokenRole } from "@/lib/api";
+import { Logo, WEBSITE_URL } from "@/components/Brand";
 
 const STEPS = [
   {
@@ -49,6 +50,7 @@ export default function PortalLanding() {
   return (
     <div className="space-y-12">
       <section className="text-center max-w-2xl mx-auto pt-6 space-y-4">
+        <Logo size={72} className="mx-auto" />
         <h1 className="text-3xl font-semibold text-primary tracking-tight">
           USECTA Tender Portal
         </h1>
@@ -57,6 +59,12 @@ export default function PortalLanding() {
           excipients — for government tenders in Sri Lanka. This portal is where
           suppliers and manufacturers send us quotations and documents for our
           upcoming tenders, item by item.
+        </p>
+        <p className="text-sm text-muted">
+          More about us:{" "}
+          <a href={WEBSITE_URL} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
+            usecta.com
+          </a>
         </p>
         <div className="flex justify-center gap-3 pt-2">
           {signedIn ? (

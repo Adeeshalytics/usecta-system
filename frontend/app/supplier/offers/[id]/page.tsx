@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Circle, FileText, Trash2, Upload } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Circle, Download, FileText, Trash2, Upload } from "lucide-react";
 import {
   DOC_LABEL,
   STAGE2_STATUSES,
@@ -14,6 +14,7 @@ import {
 } from "@/lib/portal";
 import SupportingDocuments from "@/components/portal/SupportingDocuments";
 import OfferStatusBadge from "@/components/portal/OfferStatusBadge";
+import OfferProgress from "@/components/portal/OfferProgress";
 import MessageThread from "@/components/portal/MessageThread";
 import { formatDateTime, formatPrice, formatQty, formatSize } from "@/components/portal/format";
 import { cn } from "@/lib/utils";
@@ -145,6 +146,12 @@ export default function PortalOffer() {
     run("submit-docs", async () => refresh(await portal.submitDocuments(o.id)));
 
   const stage2 = STAGE2_STATUSES.includes(o.status);
+  const replacementNeeded = o.requirements.some((r) => r.document?.review_status === "replace_requested");
+  const generalSamples = o.samples.filter((s) => !s.doc_type);
+  const downloadSamples = () =>
+    portal
+      .downloadSamples(o.id, `USECTA sample documents - item ${o.item_number ?? ""}.zip`)
+      .catch((e) => setError(e.message));
   const stage1Docs = o.documents.filter((d) => d.stage === 1);
 
   const checklist = [
@@ -174,6 +181,10 @@ export default function PortalOffer() {
         <OfferStatusBadge status={o.status} />
       </div>
 
+      <div className="card px-4 pt-2 pb-3">
+        <OfferProgress status={o.status} actionNeeded={replacementNeeded} />
+      </div>
+
       <div className={cn("card p-4 text-sm text-primary", note.tone)}>
         {note.text}
         {o.decision_note && (
@@ -195,8 +206,35 @@ export default function PortalOffer() {
               <p className="text-xs text-muted">
                 PDF, JPG or PNG, up to 20 MB each. Replacing a file keeps the earlier version on record.
               </p>
+              {o.samples.length > 0 && o.status !== "complete" && (
+                <div className="rounded-md border border-accent/30 bg-accent/5 p-3 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="text-sm text-primary">Sample letters and forms</div>
+                      <p className="text-xs text-muted">
+                        Download them all at once, fill them in, then upload each document below.
+                      </p>
+                    </div>
+                    <button className="btn-ghost !py-1 !px-3 text-xs" onClick={downloadSamples}>
+                      <Download size={13} /> Download all samples ({o.samples.length})
+                    </button>
+                  </div>
+                  {generalSamples.length > 0 && (
+                    <div className="flex flex-wrap gap-x-4 gap-y-1">
+                      {generalSamples.map((s) => (
+                        <button key={s.id} className="text-xs text-accent hover:underline inline-flex items-center gap-1"
+                          onClick={() => portal.openReference(s).catch((e) => setError(e.message))}>
+                          <FileText size={12} /> {s.title}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
               <SupportingDocuments
                 requirements={o.requirements}
+                samples={o.samples}
+                onOpenSample={(s) => portal.openReference(s).catch((e) => setError(e.message))}
                 canUpload={o.can_upload_documents}
                 busy={busy}
                 onUpload={uploadRequirement}

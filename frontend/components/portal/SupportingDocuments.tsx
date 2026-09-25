@@ -1,8 +1,8 @@
 "use client";
 
 import { useRef } from "react";
-import { CheckCircle2, Circle, FileText, RotateCcw, Upload } from "lucide-react";
-import type { OfferDocument, RequirementStatus } from "@/lib/portal";
+import { CheckCircle2, Circle, FileSignature, FileText, RotateCcw, Upload } from "lucide-react";
+import type { OfferDocument, ReferenceDoc, RequirementStatus } from "@/lib/portal";
 import { cn } from "@/lib/utils";
 import { formatDateTime, formatSize } from "./format";
 
@@ -18,6 +18,9 @@ type Handlers = {
   onUpload: (requirementId: string, file: File) => void;
   onOpen: (docId: string) => void;
   onIncludedInSaq: (requirementId: string, included: boolean) => void;
+  /** Sample letters / blank forms, matched to documents by type. */
+  samples?: ReferenceDoc[];
+  onOpenSample?: (sample: ReferenceDoc) => void;
 };
 
 /** Stage 2 checklist for the supplier: the SAQ with its parts grouped under it,
@@ -67,8 +70,11 @@ function Row({
   onUpload,
   onOpen,
   onIncludedInSaq,
+  samples = [],
+  onOpenSample,
 }: { r: RequirementStatus; saqUploaded?: boolean } & Handlers) {
   const input = useRef<HTMLInputElement>(null);
+  const mySamples = samples.filter((s) => s.doc_type === r.doc_type);
   const d = r.document;
   const locked = d?.review_status === "approved";
   const covered = r.included_in_saq;
@@ -87,6 +93,12 @@ function Row({
         <div className="flex-1 text-sm text-primary min-w-[200px]">
           {r.label}
           {r.required ? <span className="text-danger"> *</span> : <span className="text-xs text-muted"> (optional)</span>}
+          {mySamples.map((s) => (
+            <button key={s.id} onClick={() => onOpenSample?.(s)} title={s.title}
+              className="ml-2 inline-flex items-center gap-1 text-xs text-accent hover:underline">
+              <FileSignature size={12} /> {mySamples.length > 1 ? s.title : "Sample"}
+            </button>
+          ))}
         </div>
         {r.saq_part && canUpload && !d && (
           <label className="flex items-center gap-1.5 text-xs text-muted">
