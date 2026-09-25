@@ -2,45 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CheckCircle2, FileText, Search, Send, ShieldCheck } from "lucide-react";
 import { getToken, getTokenRole } from "@/lib/api";
 import { Logo, WEBSITE_URL, WEBSITE_LINKS } from "@/components/Brand";
 
 const STEPS = [
-  {
-    icon: ShieldCheck,
-    title: "Create your account",
-    text: "Register your company once. You can add offers for any published tender straight away.",
-  },
-  {
-    icon: Search,
-    title: "Browse tender items",
-    text: "Each tender lists its items with specifications, quantities and the deadline for quotations. Pick the items you can supply.",
-  },
-  {
-    icon: Send,
-    title: "Send your quotation",
-    text: "For each item, enter your price and manufacturer, and upload the Certificate of Analysis (COA) and your quotation letter.",
-  },
-  {
-    icon: CheckCircle2,
-    title: "Review and next steps",
-    text: "USECTA reviews every offer. We may accept it, ask for changes through the portal, or decline it. Accepted offers move on to the supporting-documents stage.",
-  },
-];
-
-const STAGE_TWO_DOCS = [
-  "Manufacturer Authorization Letter",
-  "Power of Attorney letter",
-  "Material Safety Data Sheet (MSDS)",
-];
-
-const SAQ_DOCS = [
-  "Copy of the Manufacturing License",
-  "GMP certificate(s)",
-  "Copy of your Business License or Permit (traders)",
-  "Drug Master File",
-  "Other certifications if available (ISO, WHO, etc.)",
+  { title: "Register", text: "Create your company account." },
+  { title: "Pick items", text: "Choose the tender items you can supply." },
+  { title: "Send your quote", text: "Enter your price and upload the COA and quotation letter." },
+  { title: "Hear back", text: "We review it and let you know the next steps." },
 ];
 
 export default function PortalLanding() {
@@ -55,10 +24,7 @@ export default function PortalLanding() {
           USECTA Tender Portal
         </h1>
         <p className="text-muted">
-          USECTA sources pharmaceutical raw materials — active ingredients and
-          excipients — for government tenders in Sri Lanka. This portal is where
-          suppliers and manufacturers send us quotations and documents for our
-          upcoming tenders, item by item.
+          Send USECTA your quotations for pharmaceutical raw materials, item by item.
         </p>
         <p className="text-sm text-muted">
           More about us on{" "}
@@ -94,69 +60,20 @@ export default function PortalLanding() {
       </section>
 
       <section>
-        <h2 className="text-sm font-medium text-muted uppercase tracking-widest mb-4">
+        <h2 className="text-sm font-medium text-muted uppercase tracking-widest mb-4 text-center">
           How it works
         </h2>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {STEPS.map(({ icon: Icon, title, text }, i) => (
-            <div key={title} className="card p-5 space-y-2">
-              <div className="flex items-center gap-2 text-accent">
-                <Icon size={18} />
-                <span className="text-xs mono">Step {i + 1}</span>
-              </div>
+        <ol className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {STEPS.map(({ title, text }, i) => (
+            <li key={title} className="card p-5 text-center space-y-2">
+              <span className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-accent/15 text-accent text-sm font-semibold">
+                {i + 1}
+              </span>
               <h3 className="text-sm font-medium text-primary">{title}</h3>
               <p className="text-sm text-muted">{text}</p>
-            </div>
+            </li>
           ))}
-        </div>
-      </section>
-
-      <section className="grid md:grid-cols-2 gap-4">
-        <div className="card p-5 space-y-3">
-          <div className="flex items-center gap-2 text-primary">
-            <FileText size={16} className="text-accent" />
-            <h2 className="text-sm font-medium">What to prepare</h2>
-          </div>
-          <div className="text-sm text-muted space-y-2">
-            <p>
-              <span className="text-primary">With your quotation:</span> a Certificate
-              of Analysis (COA) for the product and your signed quotation letter.
-            </p>
-            <p>
-              <span className="text-primary">After your offer is accepted</span>, we
-              will ask for supporting documents such as:
-            </p>
-            <ul className="list-disc pl-5 space-y-0.5">
-              {STAGE_TWO_DOCS.map((d) => (
-                <li key={d}>{d}</li>
-              ))}
-            </ul>
-            <p>
-              <span className="text-primary">If you have not supplied USECTA with that manufacturer before</span>,
-              we also need a duly filled Supplier Approval Questionnaire (SAQ) with:
-            </p>
-            <ul className="list-disc pl-5 space-y-0.5">
-              {SAQ_DOCS.map((d) => (
-                <li key={d}>{d}</li>
-              ))}
-            </ul>
-            <p>Documents already attached inside your SAQ file don&apos;t need to be uploaded again.</p>
-          </div>
-        </div>
-        <div className="card p-5 space-y-3">
-          <div className="flex items-center gap-2 text-primary">
-            <ShieldCheck size={16} className="text-accent" />
-            <h2 className="text-sm font-medium">Good to know</h2>
-          </div>
-          <ul className="text-sm text-muted list-disc pl-5 space-y-1.5">
-            <li>Prices are quoted on L/C terms by default; you can add a TT price as well.</li>
-            <li>You may send more than one offer for an item, for example from different manufacturers.</li>
-            <li>Files must be PDF, JPG or PNG, up to 20 MB each.</li>
-            <li>Each tender shows its quotation deadline (Sri Lanka time). Offers can’t be started after it.</li>
-            <li>Your offers and documents are visible only to your company and to USECTA.</li>
-            <li>Updates on your offers appear under the bell icon after you sign in.</li>
-          </ul>
-        </div>
+        </ol>
       </section>
     </div>
   );
