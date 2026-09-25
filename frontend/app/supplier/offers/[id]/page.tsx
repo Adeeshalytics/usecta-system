@@ -156,7 +156,9 @@ export default function PortalOffer() {
 
   const checklist = [
     { label: "Unit price", ok: !!form.unit_price },
-    { label: "Supplied USECTA before? answered", ok: form.supplied_before !== "" },
+    ...(o.asks_supplied_before
+      ? [{ label: "Supplied USECTA before? answered", ok: form.supplied_before !== "" }]
+      : []),
     { label: DOC_LABEL.COA, ok: !o.missing_documents.includes("COA") },
     { label: DOC_LABEL.QUOTATION, ok: !o.missing_documents.includes("QUOTATION") },
   ];
@@ -266,6 +268,7 @@ export default function PortalOffer() {
             <Field label="Remarks (optional)">
               <textarea className="input" rows={3} value={form.remarks} onChange={set("remarks")} disabled={ro} maxLength={4000} />
             </Field>
+            {o.asks_supplied_before && (
             <div className="border border-border rounded-md p-3 space-y-2">
               <div className="text-sm text-primary">
                 Have you supplied USECTA with this manufacturer&apos;s product before? <span className="text-danger">*</span>
@@ -284,6 +287,7 @@ export default function PortalOffer() {
                 your offer is accepted.
               </p>
             </div>
+            )}
             {!ro && (
               <div className="flex items-center gap-3">
                 <button className="btn-ghost" onClick={save} disabled={!dirty || busy !== null}>

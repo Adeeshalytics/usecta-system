@@ -113,6 +113,7 @@ def _tender_portal(db: Session, t: Tender) -> AdminTenderPortal:
         id=t.id, reference=t.reference, status=t.status, closing_date=t.closing_date,
         published_to_portal=t.published_to_portal, portal_title=t.portal_title,
         portal_intro=t.portal_intro, portal_deadline=t.portal_deadline, items=items,
+        tender_type=t.tender_type or "spmc",
         requirements=[RequirementOut.model_validate(r) for r in svc.requirements(db, t.id)],
         references=[svc.reference_out(r) for r in svc.tender_references(db, t.id)],
     )
@@ -296,7 +297,7 @@ def _detail(db: Session, offer_id: UUID) -> StaffOfferDetail:
     o, ti, item, t, s = row
     docs = svc.current_documents(db, o.id)
     all_reqs = svc.requirements(db, t.id)
-    reqs = svc.applicable(all_reqs, o, s) if o.status in STAGE2_STATUSES else []
+    reqs = svc.applicable(all_reqs, o, s, t) if o.status in STAGE2_STATUSES else []
     labels = {r.id: r.label for r in all_reqs}
     return StaffOfferDetail(
         **_row(db, o, ti, item, t, s, svc.latest_rates(db)),
@@ -312,6 +313,14 @@ def _detail(db: Session, offer_id: UUID) -> StaffOfferDetail:
         stage2_missing=svc.stage2_missing(reqs, docs, o),
         saq_required=o.saq_required,
         supplied_before=o.supplied_before,
+        spmc=svc.is_spmc(t),
+    )
+
+
+def _offer_tender(db: Session, o: SupplierOffer) -> Tender:
+    return (
+        db.query(Tender).join(TenderItem, TenderItem.tender_id == Tender.id)
+        .filter(TenderItem.id == o.tender_item_id).first()
     )
 
 
@@ -357,8 +366,9 @@ def decide(offer_id: UUID, body: Decision, staff: User = Depends(require_staff),
         for d in svc.current_documents(db, o.id):
             if d.stage == 1:
                 d.review_status = "approved"
-        # The supplier told us whether this manufacturer is new to USECTA.
-        o.saq_required = not o.supplied_before
+        # SPMC: the supplier told us whether this manufacturer is new to USECTA.
+        # Private tenders never use the SAQ.
+        o.saq_required = svc.is_spmc(_offer_tender(db, o)) and not o.supplied_before
     text = _DECISION_TEXT[body.action] + (f"\n{note}" if note else "")
     svc.add_message(db, o, staff, "staff", text, kind="status")
     svc.notify_supplier(db, o, f"{_item_label(db, o)}: {_NOTIFY_TITLE[body.action]}", note)
@@ -377,6 +387,8 @@ def set_saq_required(offer_id: UUID, body: SaqUpdate, staff: User = Depends(requ
     o = _visible_offer(db, offer_id)
     if o.status not in ("accepted", "documents_submitted"):
         raise HTTPException(status_code=409, detail="The SAQ can only be changed while collecting documents")
+    if not svc.is_spmc(_offer_tender(db, o)):
+        raise HTTPException(status_code=409, detail="Private tenders don't use the SAQ")
     if o.saq_required == body.saq_required:
         return _detail(db, o.id)
     o.saq_required = body.saq_required
@@ -446,7 +458,7 @@ def review_document(doc_id: UUID, body: DocReview, staff: User = Depends(require
     doc.review_status, doc.review_note = "approved", note
     ti = db.query(TenderItem).filter(TenderItem.id == o.tender_item_id).first()
     supplier = db.query(Supplier).filter(Supplier.id == o.supplier_id).first()
-    reqs = svc.applicable(svc.requirements(db, ti.tender_id), o, supplier)
+    reqs = svc.applicable(svc.requirements(db, ti.tender_id), o, supplier, _offer_tender(db, o))
     completed = (
         o.status == "documents_submitted"
         and svc.stage2_all_approved(reqs, svc.current_documents(db, o.id), o)

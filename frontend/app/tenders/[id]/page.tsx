@@ -10,6 +10,7 @@ import { formatDate } from "@/lib/utils";
 import CountdownBadge from "@/components/shared/CountdownBadge";
 import StatusBadge from "@/components/shared/StatusBadge";
 import BidSecurityCard from "@/components/tenders/BidSecurityCard";
+import { TenderTypeTag } from "@/components/tenders/TenderType";
 import EditTenderForm from "@/components/tenders/EditTenderForm";
 
 export default function TenderDetailPage() {
@@ -33,6 +34,8 @@ export default function TenderDetailPage() {
 
   if (loading) return <div className="text-sm text-muted">Loading…</div>;
   if (!tender) return <div className="text-sm text-danger">Tender not found.</div>;
+  // Historical results and bid bonds are SPMC things; private tenders have neither.
+  const spmc = tender.tender_type !== "private";
 
   return (
     <div className="space-y-6 max-w-5xl">
@@ -50,6 +53,7 @@ export default function TenderDetailPage() {
               {tender.reference}
             </h1>
             <StatusBadge status={tender.status} />
+            <TenderTypeTag type={tender.tender_type} />
           </div>
           <p className="text-sm text-muted mt-1">
             {tender.title ?? "Untitled tender"} · {tender.authority}
@@ -59,9 +63,11 @@ export default function TenderDetailPage() {
           <button className="btn-ghost" onClick={() => setEditing(!editing)}>
             <Pencil size={14} /> Edit
           </button>
-          <Link href={`/tenders/${id}/upload`} className="btn-ghost">
-            Upload Historical
-          </Link>
+          {spmc && (
+            <Link href={`/tenders/${id}/upload`} className="btn-ghost">
+              Upload Historical
+            </Link>
+          )}
           <Link href={`/tenders/${id}/documents`} className="btn-ghost">
             Documents
           </Link>
@@ -106,7 +112,7 @@ export default function TenderDetailPage() {
         </div>
       )}
 
-      <BidSecurityCard tenderId={id} />
+      {spmc && <BidSecurityCard tenderId={id} />}
     </div>
   );
 }

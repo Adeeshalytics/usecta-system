@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { api } from "@/lib/api";
 import type { Tender } from "@/lib/types";
+import { TenderTypeFields, type TenderType } from "./TenderType";
 
 const STATUSES = ["active", "closed", "awarded", "cancelled"];
 
@@ -27,6 +28,8 @@ export default function EditTenderForm({
     status: tender.status,
     notes: tender.notes ?? "",
   });
+  const [type, setType] = useState<TenderType>(tender.tender_type ?? "spmc");
+  const [client, setClient] = useState(tender.tender_type === "private" ? tender.authority ?? "" : "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) =>
@@ -44,6 +47,8 @@ export default function EditTenderForm({
         closing_date: fromInput(f.closing_date),
         status: f.status,
         notes: f.notes.trim() || null,
+        tender_type: type,
+        authority: type === "spmc" ? "SPMC" : client.trim() || "Private client",
       });
       onSaved();
     } catch (err) {
@@ -66,7 +71,7 @@ export default function EditTenderForm({
           <input className="input" value={f.title} onChange={set("title")} placeholder="e.g. Pharmaceutical raw materials 2026" />
         </div>
         <div>
-          <label className="label">SPMC closing date &amp; time</label>
+          <label className="label">{type === "spmc" ? "SPMC closing date & time" : "Closing date & time"}</label>
           <input className="input" type="datetime-local" value={f.closing_date} onChange={set("closing_date")} />
         </div>
         <div>
@@ -78,6 +83,7 @@ export default function EditTenderForm({
           </select>
         </div>
       </div>
+      <TenderTypeFields type={type} client={client} onType={setType} onClient={setClient} />
       <div>
         <label className="label">Notes</label>
         <textarea className="input" rows={2} value={f.notes} onChange={set("notes")} />

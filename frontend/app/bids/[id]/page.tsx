@@ -64,6 +64,7 @@ export default function BidSheetPage() {
   const marginValue = margin.trim() === "" ? null : Number(margin);
   const marginChanged = marginValue !== sheet.default_margin_pct;
   const overrides = sheet.rows.filter((r) => !r.margin_is_default).length;
+  const bonds = sheet.tender_type !== "private"; // private tenders have no bid bonds
 
   return (
     <div className="space-y-5">
@@ -87,7 +88,7 @@ export default function BidSheetPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Stat label="Bidding on" value={`${t.bidding} of ${t.items}`} sub={`${t.priced} items priced`} />
         <Stat label="Our commission" value={lkr(t.commission_lkr)} sub="Items being bid on" tone="text-success" />
-        <Stat label="Bid bonds" value={lkr(t.bid_bond_lkr)} sub="Items being bid on" />
+        {bonds && <Stat label="Bid bonds" value={lkr(t.bid_bond_lkr)} sub="Items being bid on" />}
         <Stat
           label="USD rate"
           value={usd ? `LKR ${usd.rate.toFixed(2)}` : "—"}
@@ -152,16 +153,16 @@ export default function BidSheetPage() {
               <th className="px-3 py-2.5 font-medium">Our bid</th>
               <th className="px-3 py-2.5 font-medium">vs previous</th>
               <th className="px-3 py-2.5 font-medium text-right">Commission</th>
-              <th className="px-3 py-2.5 font-medium text-right">Bid bond</th>
+              {bonds && <th className="px-3 py-2.5 font-medium text-right">Bid bond</th>}
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
-              <Row key={r.tender_item_id} row={r} defaultMargin={sheet.default_margin_pct}
+              <Row key={r.tender_item_id} row={r} defaultMargin={sheet.default_margin_pct} bonds={bonds}
                 onUpdate={(body) => updateItem(r, body)} />
             ))}
             {rows.length === 0 && (
-              <tr><td colSpan={10} className="px-3 py-6 text-muted">No items here.</td></tr>
+              <tr><td colSpan={bonds ? 10 : 9} className="px-3 py-6 text-muted">No items here.</td></tr>
             )}
           </tbody>
           <tfoot>
@@ -170,7 +171,7 @@ export default function BidSheetPage() {
                 Total for the {t.bidding} item{t.bidding === 1 ? "" : "s"} being bid on
               </td>
               <td className="px-3 py-3 text-right mono text-success font-medium">{lkr(t.commission_lkr)}</td>
-              <td className="px-3 py-3 text-right mono text-primary font-medium">{lkr(t.bid_bond_lkr)}</td>
+              {bonds && <td className="px-3 py-3 text-right mono text-primary font-medium">{lkr(t.bid_bond_lkr)}</td>}
             </tr>
           </tfoot>
         </table>
@@ -189,9 +190,10 @@ function Stat({ label, value, sub, tone }: { label: string; value: string; sub?:
   );
 }
 
-function Row({ row: r, defaultMargin, onUpdate }: {
+function Row({ row: r, defaultMargin, bonds, onUpdate }: {
   row: BidRow;
   defaultMargin: number | null;
+  bonds: boolean;
   onUpdate: (body: BidRowUpdate) => Promise<void>;
 }) {
   const [margin, setMargin] = useState(r.margin_is_default ? "" : String(r.margin_pct ?? ""));
@@ -279,7 +281,7 @@ function Row({ row: r, defaultMargin, onUpdate }: {
           <div className="text-[11px] text-muted">{price(r.commission_per_unit, r.currency)} / {r.unit ?? "unit"}</div>
         )}
       </td>
-      <td className="px-3 py-3 text-right mono text-muted whitespace-nowrap">{lkr(r.bid_bond_lkr)}</td>
+      {bonds && <td className="px-3 py-3 text-right mono text-muted whitespace-nowrap">{lkr(r.bid_bond_lkr)}</td>}
     </tr>
   );
 }

@@ -229,7 +229,7 @@ def _offer_out(db: Session, o: SupplierOffer, ti: TenderItem, item, t: Tender, d
     if not detail:
         return OfferOut(**base)
     all_reqs = svc.requirements(db, t.id)
-    reqs = svc.applicable(all_reqs, o, _offer_supplier(db, o)) if o.status in STAGE2_STATUSES else []
+    reqs = svc.applicable(all_reqs, o, _offer_supplier(db, o), t) if o.status in STAGE2_STATUSES else []
     labels = {r.id: r.label for r in all_reqs}
     return OfferDetail(
         **base,
@@ -241,6 +241,7 @@ def _offer_out(db: Session, o: SupplierOffer, ti: TenderItem, item, t: Tender, d
         stage2_missing=svc.stage2_missing(reqs, docs, o),
         can_upload_documents=o.status == "accepted",
         saq_required=o.saq_required,
+        asks_supplied_before=svc.is_spmc(t),
         samples=[svc.reference_out(r) for r in svc.samples_for(db, reqs)] if reqs else [],
     )
 
@@ -250,7 +251,7 @@ def _offer_supplier(db: Session, o: SupplierOffer) -> Supplier:
 
 
 def _applicable_requirement(db: Session, o: SupplierOffer, t: Tender, requirement_id: UUID) -> DocumentRequirement:
-    reqs = svc.applicable(svc.requirements(db, t.id), o, _offer_supplier(db, o))
+    reqs = svc.applicable(svc.requirements(db, t.id), o, _offer_supplier(db, o), t)
     req = next((r for r in reqs if r.id == requirement_id), None)
     if not req:
         raise HTTPException(status_code=404, detail="Document requirement not found")
@@ -332,7 +333,7 @@ def delete_offer(offer_id: UUID, user: User = Depends(require_supplier), db: Ses
 def submit_offer(offer_id: UUID, user: User = Depends(require_supplier), db: Session = Depends(get_db)):
     o, ti, item, t = _own_offer(db, user, offer_id)
     _require_editable(o, t)
-    problems = svc.missing_fields(o) + [
+    problems = svc.missing_fields(o, t) + [
         f"{svc.DOC_TYPES[d]} document" for d in svc.missing_stage1(svc.current_documents(db, o.id))
     ]
     if problems:
@@ -444,7 +445,7 @@ def submit_documents(offer_id: UUID, user: User = Depends(require_supplier), db:
     o, ti, item, t = _own_offer(db, user, offer_id)
     if o.status != "accepted":
         raise HTTPException(status_code=409, detail="Documents can only be submitted for an accepted offer")
-    reqs = svc.applicable(svc.requirements(db, t.id), o, _offer_supplier(db, o))
+    reqs = svc.applicable(svc.requirements(db, t.id), o, _offer_supplier(db, o), t)
     missing = svc.stage2_missing(reqs, svc.current_documents(db, o.id), o)
     if missing:
         raise HTTPException(status_code=422, detail="Please upload: " + ", ".join(missing))
@@ -522,7 +523,7 @@ def download_samples(offer_id: UUID, user: User = Depends(require_supplier), db:
     o, ti, item, t = _own_offer(db, user, offer_id)
     if o.status not in STAGE2_STATUSES:
         raise HTTPException(status_code=409, detail="Sample documents are available once the offer is accepted")
-    reqs = svc.applicable(svc.requirements(db, t.id), o, _offer_supplier(db, o))
+    reqs = svc.applicable(svc.requirements(db, t.id), o, _offer_supplier(db, o), t)
     entries = [
         (f"{safe_name(r.title)}{os.path.splitext(r.original_name or r.storage_key)[1]}", r.storage_key)
         for r in svc.samples_for(db, reqs)

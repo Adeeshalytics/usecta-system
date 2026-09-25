@@ -128,9 +128,11 @@ export default function ReviewOffer() {
               <Item label={`≈ ${ccy}`}>
                 <span className="mono">{money(o.price_lkr)}</span>
               </Item>
-              <Item label="Supplied USECTA before">
-                {o.supplied_before == null ? "—" : o.supplied_before ? "Yes" : "No (SAQ needed)"}
-              </Item>
+              {o.spmc && (
+                <Item label="Supplied USECTA before">
+                  {o.supplied_before == null ? "—" : o.supplied_before ? "Yes" : "No (SAQ needed)"}
+                </Item>
+              )}
               <Item label="Submitted">{formatDateTime(o.submitted_at)}</Item>
             </dl>
             {o.remarks && (
@@ -148,7 +150,7 @@ export default function ReviewOffer() {
                 {o.status === "accepted" && o.stage2_missing.length > 0 && (
                   <p className="text-xs text-muted">Waiting for the supplier: {o.stage2_missing.join(", ")}.</p>
                 )}
-                {(o.status === "accepted" || o.status === "documents_submitted") && (
+                {o.spmc && (o.status === "accepted" || o.status === "documents_submitted") && (
                   <label className="flex items-center gap-2 text-xs text-muted mt-2">
                     <input type="checkbox" checked={o.saq_required} disabled={busy}
                       onChange={(e) => toggleSaq(e.target.checked)} />
@@ -255,7 +257,7 @@ export default function ReviewOffer() {
                     </button>
                   ))}
                 </div>
-                {chosen?.action === "accept" && (
+                {chosen?.action === "accept" && o.spmc && (
                   <p className="text-[11px] text-muted pt-2">
                     {o.supplied_before
                       ? "The supplier has supplied USECTA with this manufacturer before, so no SAQ will be asked for."

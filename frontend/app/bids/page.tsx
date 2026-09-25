@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { bidsApi, lkr, type BidTenderSummary } from "@/lib/bids";
 import { formatDate } from "@/lib/utils";
 import CountdownBadge from "@/components/shared/CountdownBadge";
+import { TenderTypeTag } from "@/components/tenders/TenderType";
 
 export default function MyBids() {
   const [rows, setRows] = useState<BidTenderSummary[] | null>(null);
@@ -49,6 +50,7 @@ export default function MyBids() {
                     <Link href={`/bids/${t.tender_id}`} className="mono text-accent hover:underline">
                       {t.reference}
                     </Link>
+                    <TenderTypeTag type={t.tender_type} className="ml-2" />
                     <div className="text-[11px] text-muted capitalize">
                       {t.title ?? ""}{t.title ? " · " : ""}{t.status}
                     </div>
@@ -60,7 +62,9 @@ export default function MyBids() {
                   <td className="px-5 py-3 text-right mono text-muted">{t.totals.priced} / {t.totals.items}</td>
                   <td className="px-5 py-3 text-right mono text-primary">{t.totals.bidding}</td>
                   <td className="px-5 py-3 text-right mono text-success">{lkr(t.totals.commission_lkr)}</td>
-                  <td className="px-5 py-3 text-right mono text-primary">{lkr(t.totals.bid_bond_lkr)}</td>
+                  <td className="px-5 py-3 text-right mono text-primary">
+                    {t.tender_type === "private" ? <span className="text-muted">—</span> : lkr(t.totals.bid_bond_lkr)}
+                  </td>
                 </tr>
               ))
             )}

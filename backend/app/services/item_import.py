@@ -104,6 +104,9 @@ def parse_amount(s: str) -> float | None:
 def parse(db: Session, tender: Tender, filename: str, content: bytes) -> ImportPreview:
     headers, raw_rows = read_table(filename, content)
     cols = match_columns(headers)
+    uses_bonds = (tender.tender_type or "spmc") == "spmc"
+    if not uses_bonds:
+        cols.pop("bid_bond", None)  # private tenders have no bid bonds
     if "item" not in cols:
         raise HTTPException(status_code=422,
                             detail=f"No item column found. Headings in the file: {', '.join(headers) or 'none'}")
@@ -157,7 +160,7 @@ def parse(db: Session, tender: Tender, filename: str, content: bytes) -> ImportP
         adds=sum(r.action == "add" for r in rows), updates=sum(r.action == "update" for r in rows),
         with_bid_bond=sum(r.bid_bond is not None for r in rows),
         with_sample=sum(r.tender_sample is not None for r in rows),
-        warnings=sum(len(r.warnings) for r in rows),
+        warnings=sum(len(r.warnings) for r in rows), uses_bid_bonds=uses_bonds,
     )
 
 

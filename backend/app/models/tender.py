@@ -20,7 +20,10 @@ class Tender(Base):
 
     id = uuid_pk()
     reference = Column(String(50), unique=True, nullable=False, index=True)
-    authority = Column(String(100), default="SPMC")
+    authority = Column(String(100), default="SPMC")  # SPMC, or the client of a private tender
+    # "spmc" (SPMC government tender: SAQ, bid bonds, SPMC price history) or
+    # "private" (a private client). Internal only; suppliers never see it.
+    tender_type = Column(String(10), nullable=False, default="spmc", server_default="spmc")
     title = Column(Text)
     closing_date = Column(DateTime)
     pre_bid_date = Column(DateTime)

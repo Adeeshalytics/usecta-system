@@ -1,5 +1,6 @@
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -26,9 +27,13 @@ class BidBondOut(BidBondBase):
     model_config = {"from_attributes": True}
 
 
+TenderType = Literal["spmc", "private"]
+
+
 class TenderBase(BaseModel):
     reference: str
     authority: str = "SPMC"
+    tender_type: TenderType = "spmc"
     title: str | None = None
     closing_date: datetime | None = None
     pre_bid_date: datetime | None = None
@@ -38,12 +43,14 @@ class TenderBase(BaseModel):
 
 
 class TenderCreate(TenderBase):
-    pass
+    # Left out: "spmc" when the reference starts with SPMC, otherwise "private".
+    tender_type: TenderType | None = None
 
 
 class TenderUpdate(BaseModel):
     reference: str | None = None
     authority: str | None = None
+    tender_type: TenderType | None = None
     title: str | None = None
     closing_date: datetime | None = None
     pre_bid_date: datetime | None = None

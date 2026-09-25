@@ -204,6 +204,8 @@ export interface OfferDetail extends Offer {
   stage2_missing: string[];
   can_upload_documents: boolean;
   saq_required: boolean;
+  /** Ask "Have you supplied USECTA with this manufacturer before?" */
+  asks_supplied_before: boolean;
   samples: ReferenceDoc[];
 }
 
@@ -233,6 +235,7 @@ export interface AdminTenderPortal {
   portal_intro: string | null;
   portal_deadline: string | null;
   items: AdminItemRow[];
+  tender_type: "spmc" | "private";
   requirements: Requirement[];
   references: ReferenceDoc[];
 }
@@ -291,6 +294,7 @@ export interface StaffOfferDetail extends StaffOfferRow {
   stage2_missing: string[];
   saq_required: boolean;
   supplied_before: boolean | null;
+  spmc: boolean; // false = private tender (no SAQ)
 }
 
 export interface SupplierUser {

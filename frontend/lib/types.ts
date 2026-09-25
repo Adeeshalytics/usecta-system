@@ -9,7 +9,8 @@ export interface User {
 export interface Tender {
   id: string;
   reference: string;
-  authority: string;
+  authority: string; // SPMC, or the client of a private tender
+  tender_type: "spmc" | "private"; // internal only
   title: string | null;
   closing_date: string | null;
   pre_bid_date: string | null;
@@ -238,6 +239,7 @@ export interface ImportPreview {
   with_bid_bond: number;
   with_sample: number;
   warnings: number;
+  uses_bid_bonds: boolean; // false for private tenders
 }
 
 export interface ComparisonResponse {

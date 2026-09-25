@@ -75,6 +75,7 @@ class BidTenderSummary(BaseModel):
     reference: str
     title: str | None
     status: str | None
+    tender_type: str = "spmc"  # private tenders have no bid bonds
     closing_date: datetime | None
     default_margin_pct: float | None
     totals: BidTotals

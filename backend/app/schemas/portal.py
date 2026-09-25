@@ -266,6 +266,8 @@ class OfferDetail(OfferOut):
     stage2_missing: list[str] = []
     can_upload_documents: bool = False
     saq_required: bool = False
+    # Ask "Have you supplied USECTA with this manufacturer before?" (SPMC tenders).
+    asks_supplied_before: bool = True
     # Sample letters / blank forms for the documents asked for (after acceptance).
     samples: list[ReferenceOut] = []
 
@@ -315,6 +317,7 @@ class AdminTenderPortal(BaseModel):
     portal_intro: str | None
     portal_deadline: LocalTime | None
     items: list[AdminItemRow]
+    tender_type: str = "spmc"
     requirements: list[RequirementOut] = []
     references: list[ReferenceOut] = []
 
@@ -373,6 +376,7 @@ class StaffOfferDetail(StaffOfferRow):
     stage2_missing: list[str] = []
     saq_required: bool = False
     supplied_before: bool | None = None
+    spmc: bool = True  # SPMC tender (SAQ applies); False = private tender
 
 
 class Decision(BaseModel):

@@ -62,6 +62,7 @@ class ImportPreview(BaseModel):
     with_bid_bond: int
     with_sample: int
     warnings: int
+    uses_bid_bonds: bool = True  # False for private tenders (the column is ignored)
 
 
 class UploadItemsResponse(BaseModel):

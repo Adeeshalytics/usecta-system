@@ -8,6 +8,7 @@ import type { Tender } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
 import CountdownBadge from "@/components/shared/CountdownBadge";
 import StatusBadge from "@/components/shared/StatusBadge";
+import { TenderTypeTag } from "@/components/tenders/TenderType";
 import EmptyState from "@/components/shared/EmptyState";
 
 const FILTERS = ["all", "active", "closed", "awarded", "cancelled"];
@@ -88,6 +89,7 @@ export default function TendersPage() {
                     >
                       {t.reference}
                     </Link>
+                    <TenderTypeTag type={t.tender_type} className="ml-2" />
                   </td>
                   <td className="px-5 py-3 text-primary">{t.title ?? "—"}</td>
                   <td className="px-5 py-3 text-muted">{t.authority}</td>

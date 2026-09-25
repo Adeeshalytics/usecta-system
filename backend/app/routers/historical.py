@@ -43,13 +43,20 @@ def _to_num(v) -> float | None:
     return float(m.group()) if m else None
 
 
+def _spmc_only(tender):
+    """SPMC bid-opening results only: private tenders don't feed the price history."""
+    if (tender.tender_type or "spmc") != "spmc":
+        raise HTTPException(status_code=422, detail="Historical results can only be uploaded to SPMC tenders")
+    return tender
+
+
 @router.post("/{tender_id}/historical/parse", response_model=ParseResponse)
 async def parse_historical(
     tender_id: UUID,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
 ):
-    _get_tender(tender_id, db)
+    _spmc_only(_get_tender(tender_id, db))
     if not (file.filename or "").lower().endswith((".xlsx", ".xls")):
         raise HTTPException(status_code=400, detail="Please upload an Excel file")
     content = await file.read()
@@ -67,7 +74,7 @@ def import_historical(
     body: ImportRequest,
     db: Session = Depends(get_db),
 ):
-    tender = _get_tender(tender_id, db)
+    tender = _spmc_only(_get_tender(tender_id, db))
     m = body.mapping
 
     def field(row: dict, key: str):

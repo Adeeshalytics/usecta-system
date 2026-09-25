@@ -49,7 +49,10 @@ def list_tenders(
 def create_tender(body: TenderCreate, db: Session = Depends(get_db)):
     if db.query(Tender).filter(Tender.reference == body.reference).first():
         raise HTTPException(status_code=400, detail="Tender reference already exists")
-    tender = Tender(**body.model_dump())
+    data = body.model_dump()
+    if data["tender_type"] is None:
+        data["tender_type"] = "spmc" if body.reference.strip().upper().startswith("SPMC") else "private"
+    tender = Tender(**data)
     db.add(tender)
     db.commit()
     db.refresh(tender)
@@ -67,6 +70,8 @@ def update_tender(
 ):
     tender = _get_tender(tender_id, db)
     data = body.model_dump(exclude_unset=True)
+    if data.get("tender_type", "") is None:
+        data.pop("tender_type")
     if "reference" in data and data["reference"] != tender.reference:
         if db.query(Tender).filter(Tender.reference == data["reference"]).first():
             raise HTTPException(
@@ -135,6 +140,8 @@ def get_bid_security(tender_id: UUID, db: Session = Depends(get_db)):
 
 @router.patch("/{tender_id}/bid-security/{item_id}", response_model=BidSecurity)
 def update_bid_security(tender_id: UUID, item_id: UUID, body: BidSecurityUpdate, db: Session = Depends(get_db)):
+    if (_get_tender(tender_id, db).tender_type or "spmc") != "spmc":
+        raise HTTPException(status_code=409, detail="Private tenders have no bid bonds")
     ti = db.query(TenderItem).filter(TenderItem.id == item_id, TenderItem.tender_id == tender_id).first()
     if not ti:
         raise HTTPException(status_code=404, detail="Tender item not found")

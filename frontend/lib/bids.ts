@@ -62,6 +62,7 @@ export interface BidTenderSummary {
   reference: string;
   title: string | null;
   status: string | null;
+  tender_type: "spmc" | "private"; // private tenders have no bid bonds
   closing_date: string | null;
   default_margin_pct: number | null;
   totals: BidTotals;

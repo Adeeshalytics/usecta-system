@@ -111,6 +111,7 @@ def build_sheet(db: Session, tender: Tender) -> BidSheet:
     previous = previous_tender_lowest(db, tender, master_ids)
     rates = latest_rates(db)
     default_margin = _f(tender.default_margin_pct)
+    has_bonds = (tender.tender_type or "spmc") == "spmc"  # private tenders have no bid bonds
 
     rows: list[BidRow] = []
     missing: set = set()
@@ -168,7 +169,7 @@ def build_sheet(db: Session, tender: Tender) -> BidSheet:
             max_margin_to_beat=max_margin_to_beat(price, prev_in_ccy) if price and prev_in_ccy else None,
             commission_per_unit=per_unit,
             commission_lkr=round(commission, 2) if commission is not None else None,
-            bid_bond_lkr=_f(ti.bid_security_amount), bidding=bool(ti.bid_bond_selected),
+            bid_bond_lkr=_f(ti.bid_security_amount) if has_bonds else None, bidding=bool(ti.bid_bond_selected),
             notes=b.notes if b else None,
         ))
 
@@ -181,7 +182,7 @@ def build_sheet(db: Session, tender: Tender) -> BidSheet:
     )
     return BidSheet(
         tender_id=tender.id, reference=tender.reference, title=tender.title, status=tender.status,
-        closing_date=tender.closing_date, default_margin_pct=default_margin, totals=totals,
+        tender_type=tender.tender_type or "spmc", closing_date=tender.closing_date, default_margin_pct=default_margin, totals=totals,
         rates=[RateInfo(currency=c, rate=r, rate_date=d) for c, (r, d) in sorted(rates.items())],
         rows=rows,
     )

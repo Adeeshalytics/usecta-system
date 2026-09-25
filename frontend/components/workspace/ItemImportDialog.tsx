@@ -98,7 +98,7 @@ export default function ItemImportDialog({
           {preview && (
             <>
               <div className="flex flex-wrap gap-2 text-xs">
-                {FIELDS.map((f) => {
+                {FIELDS.filter((f) => f !== "bid_bond" || preview.uses_bid_bonds).map((f) => {
                   const found = preview.columns[f];
                   return (
                     <span key={f} title={found ? `Column "${found}"` : "Not in the file"}
@@ -116,7 +116,8 @@ export default function ItemImportDialog({
               <p className="text-sm text-primary">
                 <b>{preview.rows.length}</b> items: {preview.adds} new
                 {preview.updates > 0 && <>, <span className="text-warning">{preview.updates} will update existing items</span></>}
-                {" · "}bid bonds for {preview.with_bid_bond} · tender samples for {preview.with_sample}
+                {preview.uses_bid_bonds && <> · bid bonds for {preview.with_bid_bond}</>}
+                {" · "}tender samples for {preview.with_sample}
                 {preview.warnings > 0 && (
                   <span className="text-warning"> · {preview.warnings} to check</span>
                 )}
@@ -134,7 +135,7 @@ export default function ItemImportDialog({
                       <th className="px-3 py-2 font-medium w-10">#</th>
                       <th className="px-3 py-2 font-medium">Item</th>
                       <th className="px-3 py-2 font-medium">Qty</th>
-                      <th className="px-3 py-2 font-medium text-right">Bid bond (LKR)</th>
+                      {preview.uses_bid_bonds && <th className="px-3 py-2 font-medium text-right">Bid bond (LKR)</th>}
                       <th className="px-3 py-2 font-medium">Sample</th>
                       <th className="px-3 py-2 font-medium">Specification</th>
                       <th className="px-3 py-2 font-medium"></th>
@@ -158,7 +159,9 @@ export default function ItemImportDialog({
                         <td className="px-3 py-2 mono text-muted whitespace-nowrap">
                           {r.quantity != null ? `${r.quantity.toLocaleString("en-US")} ${r.unit ?? ""}` : "—"}
                         </td>
-                        <td className="px-3 py-2 mono text-right text-primary">{lkr(r.bid_bond)}</td>
+                        {preview.uses_bid_bonds && (
+                          <td className="px-3 py-2 mono text-right text-primary">{lkr(r.bid_bond)}</td>
+                        )}
                         <td className="px-3 py-2 text-muted">{r.tender_sample ?? "—"}</td>
                         <td className="px-3 py-2 text-xs text-muted max-w-[280px]">
                           <div className="line-clamp-2 whitespace-pre-line">{r.specification ?? "—"}</div>

@@ -27,6 +27,7 @@ export default function RequirementsEditor({
   onSaved: (t: AdminTenderPortal) => void;
 }) {
   const [rows, setRows] = useState<Row[]>(toRows(tender.requirements));
+  const spmc = tender.tender_type !== "private";
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -46,7 +47,7 @@ export default function RequirementsEditor({
       doc_type,
       label: doc_type === "OTHER" ? "" : DOC_LABEL[doc_type],
       required: doc_type !== "OTHER",
-      saq_part: ["MFG_LICENSE", "GMP", "BUSINESS_LICENSE", "CERTIFICATIONS", "DMF", "PRODUCT_INFO"].includes(doc_type),
+      saq_part: spmc && ["MFG_LICENSE", "GMP", "BUSINESS_LICENSE", "CERTIFICATIONS", "DMF", "PRODUCT_INFO"].includes(doc_type),
       trader_only: doc_type === "BUSINESS_LICENSE",
     }]);
   }
@@ -68,14 +69,21 @@ export default function RequirementsEditor({
     <div className="card">
       <div className="px-5 py-3 border-b border-border">
         <h2 className="text-sm font-medium text-primary">Documents required after acceptance</h2>
-        <p className="text-[11px] text-muted">
-          Suppliers upload these once you accept their offer. Documents marked{" "}
-          <span className="text-primary">Part of SAQ</span> are only asked for when the Supplier Approval
-          Questionnaire is needed (a new supplier + manufacturer pair); the supplier can say they are inside
-          the SAQ instead of uploading them separately.
-          {tender.requirements.length === 0 && !tender.published_to_portal &&
-            " If you leave this empty, the standard list is added when you publish."}
-        </p>
+        {spmc ? (
+          <p className="text-[11px] text-muted">
+            Suppliers upload these once you accept their offer. Documents marked{" "}
+            <span className="text-primary">Part of SAQ</span> are only asked for when the Supplier Approval
+            Questionnaire is needed (a new supplier + manufacturer pair); the supplier can say they are inside
+            the SAQ instead of uploading them separately.
+            {tender.requirements.length === 0 && !tender.published_to_portal &&
+              " If you leave this empty, the standard list is added when you publish."}
+          </p>
+        ) : (
+          <p className="text-[11px] text-muted">
+            Suppliers upload these once you accept their offer. Private requirement: nothing is asked for
+            unless you add it here.
+          </p>
+        )}
       </div>
       <div className="p-5 space-y-2">
         {rows.length === 0 && <p className="text-sm text-muted">No documents will be requested.</p>}
@@ -97,11 +105,13 @@ export default function RequirementsEditor({
               <input type="checkbox" checked={r.required} onChange={(e) => update(i, { required: e.target.checked })} />
               Required
             </label>
-            <label className="flex items-center gap-1.5 text-xs text-muted" title="Only asked for with the SAQ">
-              <input type="checkbox" checked={r.saq_part} disabled={r.doc_type === "SAQ"}
-                onChange={(e) => update(i, { saq_part: e.target.checked })} />
-              Part of SAQ
-            </label>
+            {spmc && (
+              <label className="flex items-center gap-1.5 text-xs text-muted" title="Only asked for with the SAQ">
+                <input type="checkbox" checked={r.saq_part} disabled={r.doc_type === "SAQ"}
+                  onChange={(e) => update(i, { saq_part: e.target.checked })} />
+                Part of SAQ
+              </label>
+            )}
             <label className="flex items-center gap-1.5 text-xs text-muted" title="Not asked of manufacturers">
               <input type="checkbox" checked={r.trader_only} onChange={(e) => update(i, { trader_only: e.target.checked })} />
               Traders only

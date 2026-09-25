@@ -68,8 +68,16 @@ def requirements(db: Session, tender_id) -> list[DocumentRequirement]:
     )
 
 
+def is_spmc(tender: Tender) -> bool:
+    """SPMC tenders use the Supplier Approval Questionnaire; private ones don't."""
+    return (tender.tender_type or "spmc") == "spmc"
+
+
 def ensure_default_requirements(db: Session, tender: Tender) -> None:
-    """Give a tender the standard stage-2 list the first time it is published."""
+    """Give an SPMC tender the standard stage-2 list the first time it is
+    published. Private tenders start with none; staff add what they need."""
+    if not is_spmc(tender):
+        return
     if db.query(DocumentRequirement).filter(DocumentRequirement.tender_id == tender.id).first():
         return
     for i, (t, required, saq_part, trader_only) in enumerate(DEFAULT_STAGE2):
@@ -77,12 +85,14 @@ def ensure_default_requirements(db: Session, tender: Tender) -> None:
                                    saq_part=saq_part, trader_only=trader_only, sort_order=i))
 
 
-def applicable(reqs: list[DocumentRequirement], offer: SupplierOffer, supplier: Supplier) -> list[DocumentRequirement]:
-    """The requirements that apply to this offer: the SAQ and its parts only when
-    the SAQ is needed; trader-only documents only for traders."""
+def applicable(reqs: list[DocumentRequirement], offer: SupplierOffer, supplier: Supplier,
+               tender: Tender) -> list[DocumentRequirement]:
+    """The requirements that apply to this offer: trader-only documents only for
+    traders; on SPMC tenders, the SAQ and its parts only when the SAQ is needed.
+    (On private tenders every document staff listed applies.)"""
     out = []
     for r in reqs:
-        if (r.doc_type == "SAQ" or r.saq_part) and not offer.saq_required:
+        if is_spmc(tender) and (r.doc_type == "SAQ" or r.saq_part) and not offer.saq_required:
             continue
         if r.trader_only and supplier.business_type == "manufacturer":
             continue
@@ -186,12 +196,13 @@ def notify_supplier(db: Session, offer: SupplierOffer, title: str, message: str 
                             link=f"/supplier/offers/{offer.id}"))
 
 
-def missing_fields(offer: SupplierOffer) -> list[str]:
-    """Suppliers quote one price: USD per kg, L/C at sight, CIF Colombo."""
+def missing_fields(offer: SupplierOffer, tender: Tender) -> list[str]:
+    """Suppliers quote one price: USD per kg, L/C at sight, CIF Colombo. On SPMC
+    tenders they also say whether USECTA knows the manufacturer (SAQ or not)."""
     missing = []
     if not offer.unit_price:
         missing.append("unit price")
-    if offer.supplied_before is None:
+    if is_spmc(tender) and offer.supplied_before is None:
         missing.append("whether you have supplied USECTA with this manufacturer before")
     return missing
 
