@@ -350,8 +350,10 @@ class BenchmarkRow(BaseModel):
     lowest_price: float | None
     lowest_currency: str | None
     lowest_price_lkr: float | None
+    lowest_price_usd: float | None = None  # as quoted when in USD
     lowest_by: str | None
     usecta_price_lkr: float | None
+    usecta_price_usd: float | None = None
 
 
 class StaffOfferDetail(StaffOfferRow):

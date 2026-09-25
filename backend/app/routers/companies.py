@@ -27,6 +27,7 @@ from app.schemas.company import (
     CompanyRow,
     CompanyType,
 )
+from app.services.usd import current_usd_rate, tender_usd_rates, usd
 
 router = APIRouter(
     prefix="/api/companies",
@@ -113,10 +114,10 @@ def list_companies(
     return out
 
 
-def _usecta_prices(db: Session) -> dict[tuple, float]:
-    """USECTA's own bid per (tender_id, item_id): historical rows where USECTA
-    is the local agent, overridden by recorded bid submissions."""
-    prices: dict[tuple, float] = {}
+def _usecta_prices(db: Session) -> dict[tuple, tuple]:
+    """USECTA's own bid per (tender_id, item_id) as (LKR, USD): historical rows
+    where USECTA is the local agent, overridden by recorded bid submissions."""
+    prices: dict[tuple, tuple] = {}
     usecta_ids = [
         a.id
         for a in db.query(LocalAgent)
@@ -126,9 +127,9 @@ def _usecta_prices(db: Session) -> dict[tuple, float]:
     if usecta_ids:
         for hp in db.query(HistoricalPrice).filter(
             HistoricalPrice.local_agent_id.in_(usecta_ids),
-            HistoricalPrice.unit_price_lkr.isnot(None),
+            HistoricalPrice.unit_price_usd.isnot(None),
         ):
-            prices[(hp.tender_id, hp.item_id)] = float(hp.unit_price_lkr)
+            prices[(hp.tender_id, hp.item_id)] = (_f(hp.unit_price_lkr), float(hp.unit_price_usd))
     rows = (
         db.query(BidSubmission.tender_id, TenderItem.item_id, BidSubmissionItem.final_bid_price_lkr)
         .join(BidSubmission, BidSubmission.id == BidSubmissionItem.submission_id)
@@ -136,8 +137,9 @@ def _usecta_prices(db: Session) -> dict[tuple, float]:
         .filter(BidSubmissionItem.final_bid_price_lkr.isnot(None))
         .all()
     )
+    rates = tender_usd_rates(db, {r[0] for r in rows})
     for tender_id, item_id, price in rows:
-        prices[(tender_id, item_id)] = float(price)
+        prices[(tender_id, item_id)] = (float(price), usd(None, "LKR", price, rates.get(tender_id)))
     return prices
 
 
@@ -188,19 +190,19 @@ def get_company(ctype: CompanyType, company_id: UUID, db: Session = Depends(get_
         (t.id, ti.item_id) for _, ti, _, t in quotes
     }
     tender_ids = {k[0] for k in keys if k[0]}
-    lowest: dict[tuple, float] = {}
+    # Lowest bid per tender item: lowest in USD (LKR kept for reference).
+    lowest_usd: dict[tuple, float] = {}
+    lowest: dict[tuple, float | None] = {}
     if tender_ids:
-        for tid, iid, low in (
-            db.query(
-                HistoricalPrice.tender_id,
-                HistoricalPrice.item_id,
-                func.min(HistoricalPrice.unit_price_lkr),
-            )
-            .filter(HistoricalPrice.tender_id.in_(tender_ids))
-            .group_by(HistoricalPrice.tender_id, HistoricalPrice.item_id)
+        for r in (
+            db.query(HistoricalPrice)
+            .filter(HistoricalPrice.tender_id.in_(tender_ids), HistoricalPrice.unit_price_usd.isnot(None))
         ):
-            if low is not None:
-                lowest[(tid, iid)] = float(low)
+            k = (r.tender_id, r.item_id)
+            if k not in lowest_usd or float(r.unit_price_usd) < lowest_usd[k]:
+                lowest_usd[k] = float(r.unit_price_usd)
+                lowest[k] = _f(r.unit_price_lkr)
+    today_usd = current_usd_rate(db)  # only for current trader quotes in another currency
 
     # Names for every related company referenced by these rows.
     def names(model_, name_attr, ids):
@@ -231,6 +233,8 @@ def get_company(ctype: CompanyType, company_id: UUID, db: Session = Depends(get_
     for hp, item, t in hist:
         price = _f(hp.unit_price_lkr)
         low = lowest.get((hp.tender_id, hp.item_id))
+        price_usd = _f(hp.unit_price_usd)
+        low_usd = lowest_usd.get((hp.tender_id, hp.item_id))
         rows.append(
             CompanyHistoryRow(
                 source="tender_bid",
@@ -244,18 +248,23 @@ def get_company(ctype: CompanyType, company_id: UUID, db: Session = Depends(get_
                 tt_unit_price=_f(hp.tt_unit_price),
                 currency=hp.currency,
                 unit_price_lkr=price,
+                unit_price_usd=price_usd,
                 is_lowest_in_tender=bool(hp.is_lowest_in_tender),
                 tender_lowest_lkr=low,
-                diff_pct=diff(price, low),
+                tender_lowest_usd=low_usd,
+                diff_pct=diff(price_usd, low_usd),
                 local_agent=ref(agent_names, hp.local_agent_id),
                 manufacturer=ref(mfr_names, hp.manufacturer_id),
                 trader=ref(trader_names, hp.trader_id),
-                usecta_price_lkr=usecta.get((hp.tender_id, hp.item_id)),
+                usecta_price_lkr=(usecta.get((hp.tender_id, hp.item_id)) or (None, None))[0],
+                usecta_price_usd=(usecta.get((hp.tender_id, hp.item_id)) or (None, None))[1],
             )
         )
     for q, ti, item, t in quotes:
         price = _f(q.unit_price_lkr)
         low = lowest.get((t.id, ti.item_id))
+        price_usd = usd(q.unit_price, q.currency, q.unit_price_lkr, today_usd)
+        low_usd = lowest_usd.get((t.id, ti.item_id))
         rows.append(
             CompanyHistoryRow(
                 source="quote",
@@ -268,14 +277,18 @@ def get_company(ctype: CompanyType, company_id: UUID, db: Session = Depends(get_
                 unit_price=_f(q.unit_price),
                 currency=q.currency,
                 unit_price_lkr=price,
+                unit_price_usd=price_usd,
                 is_lowest_in_tender=False,
                 tender_lowest_lkr=low,
-                diff_pct=diff(price, low),
+                tender_lowest_usd=low_usd,
+                diff_pct=diff(price_usd, low_usd),
                 local_agent=None,
                 manufacturer=None,
                 trader=ref(trader_names, q.trader_id),
                 usecta_price_lkr=_f(q.your_bid_price_lkr)
-                or usecta.get((t.id, ti.item_id)),
+                or (usecta.get((t.id, ti.item_id)) or (None, None))[0],
+                usecta_price_usd=usd(None, "LKR", q.your_bid_price_lkr, today_usd) if q.your_bid_price_lkr
+                else (usecta.get((t.id, ti.item_id)) or (None, None))[1],
                 selected=bool(q.selected),
             )
         )

@@ -20,6 +20,8 @@ from app.services.entities import (
 )
 from app.services.excel_parser import parse_upload
 
+from app.services.usd import usd_now
+
 router = APIRouter(
     prefix="/api/tenders",
     tags=["historical"],
@@ -170,6 +172,7 @@ def import_historical(
                 currency=currency,
                 unit_price_lkr=price_lkr,
                 exchange_rate_used=rate_used,
+                unit_price_usd=usd_now(db, unit_price, currency, price_lkr),
             )
         )
         imported += 1
@@ -202,7 +205,7 @@ def _clean_str(v) -> str | None:
 
 
 def _recompute_lowest_flags(db: Session, tender_id: UUID) -> None:
-    """Mark the lowest LKR price per item within this tender."""
+    """Mark the lowest (USD) price per item within this tender."""
     rows = (
         db.query(HistoricalPrice)
         .filter(
@@ -214,10 +217,10 @@ def _recompute_lowest_flags(db: Session, tender_id: UUID) -> None:
     by_item: dict = {}
     for r in rows:
         r.is_lowest_in_tender = False
-        if r.unit_price_lkr is None:
+        if r.unit_price_usd is None:
             continue
         cur = by_item.get(r.item_id)
-        if cur is None or r.unit_price_lkr < cur.unit_price_lkr:
+        if cur is None or r.unit_price_usd < cur.unit_price_usd:
             by_item[r.item_id] = r
     for r in by_item.values():
         r.is_lowest_in_tender = True

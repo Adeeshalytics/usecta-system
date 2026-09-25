@@ -9,6 +9,7 @@ from app.models.tender import BidBond, Tender
 from app.models.trader import Trader
 from app.schemas.document import DOCUMENT_TYPES
 from app.services.benchmarks import get_price_stats_bulk
+from app.services.usd import current_usd_rate, usd
 
 
 def _wb_to_bytes(wb) -> BytesIO:
@@ -35,7 +36,7 @@ def bid_schedule(db: Session, tender: Tender) -> BytesIO:
     _header(
         ws,
         ["#", "Item", "Qty", "Unit", "Standard", "Selected trader", "Trader price",
-         "Trader price (LKR)", "Historical Lowest (LKR)", "Diff %", "Status", "Notes"],
+         "Trader price (USD)", "Historical Lowest (USD)", "Diff %", "Status", "Notes"],
     )
 
     items = (
@@ -45,6 +46,7 @@ def bid_schedule(db: Session, tender: Tender) -> BytesIO:
         .all()
     )
     stats = get_price_stats_bulk(db, [ti.item_id for ti in items if ti.item_id])
+    today_usd = current_usd_rate(db)  # only for quotes in a currency other than USD
 
     for ti in items:
         sel = (
@@ -56,12 +58,12 @@ def bid_schedule(db: Session, tender: Tender) -> BytesIO:
         bid = None
         quoted = ""
         if sel:
-            bid = float(sel.unit_price_lkr) if sel.unit_price_lkr is not None else None
+            bid = usd(sel.unit_price, sel.currency, sel.unit_price_lkr, today_usd)
             quoted = f"{sel.currency} {float(sel.unit_price):,.2f}"
             if sel.trader_id:
                 tr = db.query(Trader).filter(Trader.id == sel.trader_id).first()
                 trader_name = tr.company_name if tr else ""
-        lowest = stats.get(str(ti.item_id), {}).get("lowest") if ti.item_id else None
+        lowest = stats.get(str(ti.item_id), {}).get("lowest_usd") if ti.item_id else None
         diff = None
         status = "no_history"
         if bid is not None and lowest:

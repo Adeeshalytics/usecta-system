@@ -23,7 +23,7 @@ const ACTIONS: { action: Action; label: string; icon: typeof Check; cls: string;
 
 export default function ReviewOffer() {
   const { id } = useParams() as { id: string };
-  const { money, ccy } = useCurrency();
+  const { money, hist, ccy } = useCurrency();
   const [o, setO] = useState<StaffOfferDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [action, setAction] = useState<Action | null>(null);
@@ -223,9 +223,9 @@ export default function ReviewOffer() {
                       <td className="px-5 py-2.5 mono">
                         <QuotedPrice price={b.lowest_price} currency={b.lowest_currency} />
                       </td>
-                      <td className="px-5 py-2.5 mono text-muted">{money(b.lowest_price_lkr)}</td>
+                      <td className="px-5 py-2.5 mono text-muted">{hist(b.lowest_price_usd, b.lowest_price_lkr)}</td>
                       <td className="px-5 py-2.5 text-muted">{b.lowest_by ?? "—"}</td>
-                      <td className="px-5 py-2.5 mono text-accent">{money(b.usecta_price_lkr)}</td>
+                      <td className="px-5 py-2.5 mono text-accent">{hist(b.usecta_price_usd, b.usecta_price_lkr)}</td>
                     </tr>
                   ))}
                 </tbody>

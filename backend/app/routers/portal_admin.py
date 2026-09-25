@@ -271,8 +271,8 @@ def _benchmarks(db: Session, item_id) -> list[BenchmarkRow]:
         by_tender.setdefault(t.id, (t, []))[1].append(hp)
     out = []
     for t, hps in sorted(by_tender.values(), key=lambda x: x[0].closing_date or utcnow(), reverse=True)[:4]:
-        priced = [h for h in hps if h.unit_price_lkr is not None]
-        low = min(priced, key=lambda h: h.unit_price_lkr) if priced else None
+        priced = [h for h in hps if h.unit_price_usd is not None]
+        low = min(priced, key=lambda h: h.unit_price_usd) if priced else None  # lowest in USD
         ours = [h for h in priced if h.local_agent_id in usecta_ids]
         lowest_by = None
         if low:
@@ -288,8 +288,10 @@ def _benchmarks(db: Session, item_id) -> list[BenchmarkRow]:
             lowest_price=svc.f(low.unit_price) if low else None,
             lowest_currency=low.currency if low else None,
             lowest_price_lkr=svc.f(low.unit_price_lkr) if low else None,
+            lowest_price_usd=svc.f(low.unit_price_usd) if low else None,
             lowest_by=lowest_by,
-            usecta_price_lkr=svc.f(min(h.unit_price_lkr for h in ours)) if ours else None,
+            usecta_price_lkr=svc.f(min(ours, key=lambda h: h.unit_price_usd).unit_price_lkr) if ours else None,
+            usecta_price_usd=svc.f(min(h.unit_price_usd for h in ours)) if ours else None,
         ))
     return out
 

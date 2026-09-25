@@ -27,9 +27,10 @@ const COLORS = [
 
 /** Pivots price history into one line series per local agent, x = tender. */
 export default function PriceTrendChart({ rows }: { rows: PriceHistoryRow[] }) {
-  const { ccy, rate } = useCurrency();
+  const { ccy } = useCurrency();
   const c = useChartColors();
-  const conv = (lkr: number) => (ccy === "USD" ? lkr / rate : lkr);
+  // USD: the price as quoted, never LKR / today's rate.
+  const value = (r: PriceHistoryRow) => (ccy === "USD" ? r.unit_price_usd : r.unit_price_lkr);
   const priced = rows.filter((r) => r.unit_price_lkr != null);
   if (priced.length === 0) {
     return (
@@ -52,8 +53,7 @@ export default function PriceTrendChart({ rows }: { rows: PriceHistoryRow[] }) {
       const match = priced.find(
         (r) => tenderKey(r) === t && (r.local_agent ?? "Unknown") === a
       );
-      if (match && match.unit_price_lkr != null)
-        point[a] = conv(match.unit_price_lkr);
+      if (match && value(match) != null) point[a] = value(match);
     }
     return point;
   });

@@ -66,8 +66,10 @@ class HistoricalPrice(Base):
     unit_price = Column(Numeric(15, 4))  # L/C price (the default terms)
     tt_unit_price = Column(Numeric(15, 4))  # TT price, when quoted separately
     currency = Column(String(10))
-    unit_price_lkr = Column(Numeric(15, 4))
+    unit_price_lkr = Column(Numeric(15, 4))  # reference only, at the rate of the day it was recorded
     exchange_rate_used = Column(Numeric(15, 6))
+    # USD is the base currency: the quoted price for USD bids (never recomputed).
+    unit_price_usd = Column(Numeric(15, 4))
     is_lowest_in_tender = Column(Boolean, default=False)
     notes = Column(Text)
     created_at = created_at()

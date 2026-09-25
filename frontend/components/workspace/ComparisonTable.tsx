@@ -21,7 +21,7 @@ export default function ComparisonTable({
   onSelectQuote: (quoteId: string) => void;
   onSaveNotes: (item: ItemComparison, notes: string) => Promise<void>;
 }) {
-  const { money } = useCurrency();
+  const { hist } = useCurrency();
   return (
     <div className="card overflow-x-auto">
       <table className="w-full text-sm min-w-[1100px]">
@@ -69,7 +69,7 @@ export default function ComparisonTable({
                       <div className="mono text-success group-hover:underline whitespace-nowrap">
                         {it.lowest_price_detail?.price_original != null
                           ? formatMoney(it.lowest_price_detail.price_original, it.lowest_price_detail.currency ?? "")
-                          : money(it.historical_lowest)}
+                          : hist(it.historical_lowest_usd, it.historical_lowest)}
                       </div>
                       <div className="text-[11px] text-muted">
                         {it.historical_records} rec ·{" "}
@@ -86,7 +86,7 @@ export default function ComparisonTable({
                       <div className="mono text-primary whitespace-nowrap">
                         {prev.price_original != null
                           ? formatMoney(prev.price_original, prev.currency ?? "")
-                          : money(prev.price_lkr)}
+                          : hist(prev.price_usd, prev.price_lkr)}
                       </div>
                       <div className="text-[11px] text-muted">
                         {prev.tender_reference}
@@ -106,7 +106,7 @@ export default function ComparisonTable({
                       <QuoteRow
                         key={q.id}
                         q={q}
-                        lowest={it.historical_lowest}
+                        lowest={it.historical_lowest_usd}
                         onSelect={() => onSelectQuote(q.id)}
                       />
                     ))}
@@ -164,7 +164,7 @@ function QuoteRow({
         </div>
       </div>
       <div className="flex-1 min-w-[60px]">
-        <PriceBar price={q.unit_price_lkr} lowest={lowest} status={q.status} />
+        <PriceBar price={q.unit_price_usd} lowest={lowest} status={q.status} />
       </div>
       <TrafficLight status={q.status} />
     </div>

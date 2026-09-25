@@ -106,7 +106,7 @@ function DiffCell({ pct }: { pct: number | null }) {
 
 export default function CompanyDetailPage() {
   const { type, id } = useParams() as { type: CompanyType; id: string };
-  const { money, ccy } = useCurrency();
+  const { money, hist, ccy } = useCurrency();
   const [c, setC] = useState<CompanyDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [tender, setTender] = useState("");
@@ -364,7 +364,7 @@ export default function CompanyDetailPage() {
                       />
                     </td>
                     <td className="px-4 py-3 mono text-primary whitespace-nowrap">
-                      {money(r.unit_price_lkr)}
+                      {hist(r.unit_price_usd, r.unit_price_lkr)}
                       {r.is_lowest_in_tender && (
                         <span className="ml-2 text-[10px] text-success">
                           lowest
@@ -372,7 +372,7 @@ export default function CompanyDetailPage() {
                       )}
                     </td>
                     <td className="px-4 py-3 mono text-muted whitespace-nowrap">
-                      {money(r.tender_lowest_lkr)}
+                      {hist(r.tender_lowest_usd, r.tender_lowest_lkr)}
                     </td>
                     <td className="px-4 py-3 mono whitespace-nowrap">
                       <DiffCell pct={r.diff_pct} />
@@ -380,7 +380,7 @@ export default function CompanyDetailPage() {
                     <td className="px-4 py-3 mono whitespace-nowrap">
                       {r.usecta_price_lkr != null ? (
                         <span className="text-accent">
-                          {money(r.usecta_price_lkr)}
+                          {hist(r.usecta_price_usd, r.usecta_price_lkr)}
                         </span>
                       ) : (
                         <span className="text-muted">—</span>

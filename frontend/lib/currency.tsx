@@ -14,9 +14,13 @@ export type Ccy = "USD" | "LKR";
 interface CurrencyCtx {
   ccy: Ccy;
   setCcy: (c: Ccy) => void;
-  rate: number; // USD -> LKR
-  /** Format an LKR-denominated value in the active display currency. */
+  rate: number; // USD -> LKR, today's
+  /** Format a CURRENT LKR value (e.g. a new offer) in the display currency,
+   *  converting at today's rate. Never use for historical prices: use hist(). */
   money: (lkr: number | string | null | undefined) => string;
+  /** Format a recorded price: its USD value (as quoted) or its LKR value. The
+   *  USD is never recomputed from LKR at today's rate. */
+  hist: (usd: number | null | undefined, lkr: number | null | undefined) => string;
   /** Convert an LKR value to the active currency's numeric value (for charts). */
   toDisplay: (lkr: number | null | undefined) => number | null;
 }
@@ -26,6 +30,7 @@ const Ctx = createContext<CurrencyCtx>({
   setCcy: () => {},
   rate: 305,
   money: () => "—",
+  hist: () => "—",
   toDisplay: () => null,
 });
 
@@ -72,8 +77,15 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
     return ccy === "USD" ? `$${s}` : `Rs ${s}`;
   }
 
+  function hist(usd: number | null | undefined, lkr: number | null | undefined): string {
+    const v = ccy === "USD" ? usd : lkr;
+    if (v == null || isNaN(v)) return "—";
+    const s = v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return ccy === "USD" ? `$${s}` : `Rs ${s}`;
+  }
+
   return (
-    <Ctx.Provider value={{ ccy, setCcy, rate, money, toDisplay }}>
+    <Ctx.Provider value={{ ccy, setCcy, rate, money, hist, toDisplay }}>
       {children}
     </Ctx.Provider>
   );

@@ -36,7 +36,7 @@ def env():
     # The most recent earlier tender's lowest is USD 42 (an older tender had 30).
     for t, price in ((earlier, 42.0), (earlier, 47.5), (older, 30.0)):
         db.add(HistoricalPrice(tender_id=t.id, item_id=item.id, unit_price=price, currency="USD",
-                               unit_price_lkr=price * 300))
+                               unit_price_lkr=price * 300, unit_price_usd=price))
     ti = TenderItem(tender_id=tender.id, item_id=item.id, item_number=1, raw_item_name="_Test bid item BP",
                     quantity=2500, unit="kg", bid_security_amount=150000)
     ti2 = TenderItem(tender_id=tender.id, item_number=2, raw_item_name="_Test other item", quantity=10,

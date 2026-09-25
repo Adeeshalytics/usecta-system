@@ -19,6 +19,8 @@ from app.schemas.submission import (
 from app.services.analytics_refresh import refresh_item_price_stats
 from app.services.entities import get_or_create_local_agent
 
+from app.services.usd import usd_now
+
 router = APIRouter(tags=["submissions"], dependencies=[Depends(get_current_user)])
 
 
@@ -184,6 +186,7 @@ def record_outcome(
                 currency="LKR",
                 unit_price_lkr=body.awarded_price_lkr,
                 exchange_rate_used=1,
+                unit_price_usd=usd_now(db, body.awarded_price_lkr, "LKR", body.awarded_price_lkr),
                 notes="Awarded price (from bid outcome)",
             )
         )

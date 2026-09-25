@@ -14,7 +14,7 @@ import PriceTrendChart from "@/components/charts/PriceTrendChart";
 export default function ItemDetailPage() {
   const params = useParams();
   const id = params.id as string;
-  const { money } = useCurrency();
+  const { hist } = useCurrency();
   const [item, setItem] = useState<ItemDetail | null>(null);
   const [history, setHistory] = useState<PriceHistoryRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -127,7 +127,7 @@ export default function ItemDetailPage() {
             </thead>
             <tbody>
               {history.map((r, i) => {
-                const isLowest = i === 0; // sorted ascending by LKR from API
+                const isLowest = i === 0; // sorted ascending by USD from API
                 return (
                   <tr
                     key={r.id}
@@ -139,7 +139,7 @@ export default function ItemDetailPage() {
                       {r.tender_reference ?? "—"}
                     </td>
                     <td className="px-5 py-3 mono text-primary">
-                      {money(r.unit_price_lkr)}
+                      {hist(r.unit_price_usd, r.unit_price_lkr)}
                       {isLowest && (
                         <span className="ml-2 text-[10px] text-success">
                           ← lowest

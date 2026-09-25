@@ -80,8 +80,10 @@ def _options(db: Session, item_ids: list) -> dict:
 
 def _auto(options: list[PriceOption], selected_quote_ids: set, rates: dict) -> PriceOption | None:
     portal = [o for o in options if o.kind == "portal"]
-    if portal:
-        return min(portal, key=lambda o: _to_lkr(o.price, o.currency, rates) or float("inf"))
+    if portal:  # lowest in USD (offers are quoted in USD)
+        usd_rate = rates.get("USD", (None,))[0]
+        return min(portal, key=lambda o: (o.price if o.currency == "USD"
+                                          else (_to_lkr(o.price, o.currency, rates) or float("inf")) / (usd_rate or 1)))
     return next((o for o in options if o.kind == "workspace" and o.id in selected_quote_ids), None)
 
 

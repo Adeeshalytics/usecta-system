@@ -30,7 +30,7 @@ export default function LowestPriceDrawer({
   item: ItemComparison | null;
   onClose: () => void;
 }) {
-  const { money, ccy } = useCurrency();
+  const { money, hist, ccy } = useCurrency();
   if (!item) return null;
   const d = item.lowest_price_detail;
   const outcome = d?.outcome ?? null;
@@ -61,7 +61,7 @@ export default function LowestPriceDrawer({
           <div>
             <div className="flex items-baseline gap-3">
               <span className="text-2xl font-semibold text-success mono">
-                {money(item.historical_lowest)}
+                {hist(item.historical_lowest_usd, item.historical_lowest)}
               </span>
               <span className="mono text-sm text-muted">
                 {ccy === "USD"
@@ -72,9 +72,9 @@ export default function LowestPriceDrawer({
               </span>
             </div>
             <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-              <Stat label="Lowest" value={money(item.historical_lowest)} />
-              <Stat label="Average" value={money(item.historical_average)} />
-              <Stat label="Highest" value={money(item.historical_highest)} />
+              <Stat label="Lowest" value={hist(item.historical_lowest_usd, item.historical_lowest)} />
+              <Stat label="Average" value={hist(item.historical_average_usd, item.historical_average)} />
+              <Stat label="Highest" value={hist(item.historical_highest_usd, item.historical_highest)} />
             </div>
           </div>
 

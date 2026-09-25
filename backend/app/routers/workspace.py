@@ -26,6 +26,7 @@ from app.services.benchmarks import get_price_stats_bulk, previous_tender_lowest
 from app.services.currency import convert_to_lkr
 from app.services.entities import get_or_create_trader, resolve_item
 from app.services.price_calculator import price_vs_historical
+from app.services.usd import current_usd_rate, usd
 
 router = APIRouter(
     prefix="/api",
@@ -306,14 +307,15 @@ def comparison(tender_id: UUID, db: Session = Depends(get_db)):
 
     out_items: list[ItemComparison] = []
     ready = pending = flagged = 0
+    today_usd = current_usd_rate(db)  # only for quotes in a currency other than USD
     for ti in items:
         st = stats.get(str(ti.item_id)) if ti.item_id else None
-        lowest = st["lowest"] if st else None
+        lowest = st["lowest_usd"] if st else None  # compared in USD, the base currency
 
         q_out: list[QuoteComparison] = []
         selected_price = None
         for q in quotes_by_item[ti.id]:
-            price = float(q.unit_price_lkr) if q.unit_price_lkr is not None else None
+            price = usd(q.unit_price, q.currency, q.unit_price_lkr, today_usd)
             cmp = price_vs_historical(price, lowest) if price is not None else {
                 "status": "no_history",
                 "diff_pct": None,
@@ -327,7 +329,8 @@ def comparison(tender_id: UUID, db: Session = Depends(get_db)):
                     trader_name=traders.get(q.trader_id),
                     unit_price=float(q.unit_price),
                     currency=q.currency,
-                    unit_price_lkr=price,
+                    unit_price_lkr=float(q.unit_price_lkr) if q.unit_price_lkr is not None else None,
+                    unit_price_usd=price,
                     selected=q.selected,
                     status=cmp["status"],
                     diff_pct=cmp["diff_pct"],
@@ -357,6 +360,9 @@ def comparison(tender_id: UUID, db: Session = Depends(get_db)):
                 historical_lowest=lowest,
                 historical_average=st["average"] if st else None,
                 historical_highest=st["highest"] if st else None,
+                historical_lowest_usd=st.get("lowest_usd") if st else None,
+                historical_average_usd=st.get("average_usd") if st else None,
+                historical_highest_usd=st.get("highest_usd") if st else None,
                 historical_records=st["records"] if st else 0,
                 lowest_price_detail=st["lowest_price_detail"] if st else None,
                 previous_tender_lowest=previous.get(ti.item_id),

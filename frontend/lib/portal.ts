@@ -268,8 +268,10 @@ export interface BenchmarkRow {
   lowest_price: number | null;
   lowest_currency: string | null;
   lowest_price_lkr: number | null;
+  lowest_price_usd: number | null;
   lowest_by: string | null;
   usecta_price_lkr: number | null;
+  usecta_price_usd: number | null;
 }
 
 export interface StaffOfferDetail extends StaffOfferRow {

@@ -54,7 +54,8 @@ def env(tmp_path, monkeypatch):
     offer = SupplierOffer(tender_item_id=ti.id, supplier_id=supplier.id, status="accepted", unit_price=5, currency="USD")
     db.add_all([
         offer,
-        HistoricalPrice(tender_id=t.id, item_id=item.id, unit_price=9, currency="USD", unit_price_lkr=2700),
+        HistoricalPrice(tender_id=t.id, item_id=item.id, unit_price=9, currency="USD", unit_price_lkr=2700,
+                        unit_price_usd=9),
         TraderQuote(tender_item_id=ti.id, unit_price=6, currency="USD"),
         BidBond(tender_id=t.id, amount=500),
         ItemBid(tender_item_id=ti.id, margin_pct=5),

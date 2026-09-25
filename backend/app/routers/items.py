@@ -82,7 +82,7 @@ def price_history(item_id: UUID, db: Session = Depends(get_db)):
         .outerjoin(Trader, Trader.id == HistoricalPrice.trader_id)
         .outerjoin(Manufacturer, Manufacturer.id == HistoricalPrice.manufacturer_id)
         .filter(HistoricalPrice.item_id == item_id)
-        .order_by(HistoricalPrice.unit_price_lkr.asc().nullslast())
+        .order_by(HistoricalPrice.unit_price_usd.asc().nullslast())  # lowest USD first
         .all()
     )
     out = []
@@ -104,6 +104,8 @@ def price_history(item_id: UUID, db: Session = Depends(get_db)):
                 "unit_price_lkr": float(hp.unit_price_lkr)
                 if hp.unit_price_lkr is not None
                 else None,
+                # As quoted when in USD; never recomputed from LKR at today's rate.
+                "unit_price_usd": float(hp.unit_price_usd) if hp.unit_price_usd is not None else None,
                 "quantity": float(hp.quantity) if hp.quantity is not None else None,
                 "unit": hp.unit,
                 "standard": hp.standard,

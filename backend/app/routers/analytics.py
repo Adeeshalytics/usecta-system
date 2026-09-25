@@ -9,10 +9,11 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.deps import get_current_user
 from app.models.item import Item
-from app.models.price import ExchangeRate, HistoricalPrice, LocalAgent, TenderItem
+from app.models.price import HistoricalPrice, LocalAgent, TenderItem
 from app.models.tender import BidSubmission, BidSubmissionItem, Tender
 from app.services.analytics_refresh import refresh_item_price_stats
 from app.services.benchmarks import get_price_stats
+from app.services.usd import current_usd_rate
 
 router = APIRouter(
     prefix="/api/analytics",
@@ -86,37 +87,27 @@ def price_trends(min_tenders: int = 2, db: Session = Depends(get_db)):
     Only items that appear in >= min_tenders distinct tenders are returned.
     """
     rows = (
-        db.query(
-            HistoricalPrice.item_id,
-            HistoricalPrice.tender_id,
-            func.min(HistoricalPrice.unit_price_lkr),
-        )
+        db.query(HistoricalPrice)
         .filter(
             HistoricalPrice.item_id.isnot(None),
-            HistoricalPrice.unit_price_lkr.isnot(None),
+            HistoricalPrice.unit_price_usd.isnot(None),
         )
-        .group_by(HistoricalPrice.item_id, HistoricalPrice.tender_id)
         .all()
     )
     tenders = {t.id: t.reference for t in db.query(Tender).all()}
     items = {i.id: i.canonical_name for i in db.query(Item).all()}
 
-    # Latest USD->LKR rate, to also expose a USD-equivalent line.
-    usd_row = (
-        db.query(ExchangeRate)
-        .filter(ExchangeRate.from_currency == "USD", ExchangeRate.to_currency == "LKR")
-        .order_by(ExchangeRate.rate_date.desc())
-        .first()
-    )
-    usd_rate = float(usd_row.rate) if usd_row else None
-
-    per_item: dict = defaultdict(dict)
+    # The lowest bid per tender in USD, as quoted (its LKR value for reference).
+    per_item: dict = defaultdict(dict)  # item -> tender ref -> (lowest USD, its LKR)
     refs_present: set = set()
-    for item_id, tender_id, low in rows:
-        ref = tenders.get(tender_id)
+    for r in rows:
+        ref = tenders.get(r.tender_id)
         if not ref:
             continue
-        per_item[item_id][ref] = round(float(low), 2)
+        price = float(r.unit_price_usd)
+        cur = per_item[r.item_id].get(ref)
+        if cur is None or price < cur[0]:
+            per_item[r.item_id][ref] = (price, round(float(r.unit_price_lkr), 2) if r.unit_price_lkr is not None else None)
         refs_present.add(ref)
 
     ordered_refs = sorted(refs_present, key=_tender_seq)
@@ -128,13 +119,13 @@ def price_trends(min_tenders: int = 2, db: Session = Depends(get_db)):
         series = [
             {
                 "tender": r,
-                "lowest_lkr": pts[r],
-                "lowest_usd": round(pts[r] / usd_rate, 2) if usd_rate else None,
+                "lowest_usd": round(pts[r][0], 2),
+                "lowest_lkr": pts[r][1],
             }
             for r in ordered_refs
             if r in pts
         ]
-        first, last = series[0]["lowest_lkr"], series[-1]["lowest_lkr"]
+        first, last = series[0]["lowest_usd"], series[-1]["lowest_usd"]  # change in USD
         change_pct = round((last - first) / first * 100, 1) if first else None
         out.append(
             {
@@ -147,7 +138,7 @@ def price_trends(min_tenders: int = 2, db: Session = Depends(get_db)):
     # Most tender coverage first, then biggest absolute mover — so the default
     # selected item spans the full timeline (incl. the latest tender).
     out.sort(key=lambda x: (-len(x["points"]), -abs(x["change_pct"] or 0)))
-    return {"tenders": ordered_refs, "items": out, "usd_rate": usd_rate}
+    return {"tenders": ordered_refs, "items": out, "usd_rate": current_usd_rate(db)}
 
 
 @router.get("/win-loss")

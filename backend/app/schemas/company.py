@@ -38,13 +38,16 @@ class CompanyHistoryRow(BaseModel):
     tt_unit_price: float | None = None
     currency: str | None
     unit_price_lkr: float | None
+    unit_price_usd: float | None = None  # as quoted when in USD
     is_lowest_in_tender: bool
     tender_lowest_lkr: float | None
+    tender_lowest_usd: float | None = None
     diff_pct: float | None
     local_agent: CompanyRef | None
     manufacturer: CompanyRef | None
     trader: CompanyRef | None
     usecta_price_lkr: float | None  # USECTA's own bid for the same tender item
+    usecta_price_usd: float | None = None
     selected: bool = False  # quote rows: chosen for USECTA's bid
 
 

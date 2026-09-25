@@ -116,8 +116,9 @@ class QuoteComparison(BaseModel):
     unit_price: float
     currency: str
     unit_price_lkr: float | None
+    unit_price_usd: float | None = None
     selected: bool
-    status: str  # green / amber / red / no_history (trader price vs historical lowest)
+    status: str  # green / amber / red / no_history (trader price vs historical lowest, in USD)
     diff_pct: float | None
     notes: str | None = None
 
@@ -131,9 +132,13 @@ class ItemComparison(BaseModel):
     unit: str | None
     standard: str | None
     status: str
-    historical_lowest: float | None
+    historical_lowest: float | None  # LKR
     historical_average: float | None
     historical_highest: float | None
+    # The same in USD (quoted USD amounts, never recomputed at today's rate).
+    historical_lowest_usd: float | None = None
+    historical_average_usd: float | None = None
+    historical_highest_usd: float | None = None
     historical_records: int
     lowest_price_detail: dict | None
     # Lowest bid in the most recent earlier SPMC tender for this item.

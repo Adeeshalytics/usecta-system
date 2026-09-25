@@ -134,6 +134,7 @@ export interface PriceHistoryRow {
   tt_unit_price: number | null;
   currency: string | null;
   unit_price_lkr: number | null;
+  unit_price_usd: number | null; // as quoted when in USD (never LKR / today's rate)
   quantity: number | null;
   unit: string | null;
   standard: string | null;
@@ -181,8 +182,9 @@ export interface QuoteComparison {
   unit_price: number;
   currency: string;
   unit_price_lkr: number | null;
+  unit_price_usd: number | null;
   selected: boolean;
-  status: "green" | "amber" | "red" | "no_history"; // trader price vs historical lowest
+  status: "green" | "amber" | "red" | "no_history"; // trader price vs historical lowest, in USD
   diff_pct: number | null;
   notes: string | null;
 }
@@ -193,6 +195,7 @@ export interface PreviousTenderLowest {
   price_original: number | null;
   currency: string | null;
   price_lkr: number;
+  price_usd: number | null;
   local_agent_name: string | null;
 }
 
@@ -205,9 +208,12 @@ export interface ItemComparison {
   unit: string | null;
   standard: string | null;
   status: string;
-  historical_lowest: number | null;
+  historical_lowest: number | null; // LKR
   historical_average: number | null;
   historical_highest: number | null;
+  historical_lowest_usd: number | null; // as quoted (never LKR / today's rate)
+  historical_average_usd: number | null;
+  historical_highest_usd: number | null;
   historical_records: number;
   lowest_price_detail: LowestPriceDetail | null;
   previous_tender_lowest: PreviousTenderLowest | null;
@@ -300,13 +306,16 @@ export interface CompanyHistoryRow {
   tt_unit_price: number | null;
   currency: string | null;
   unit_price_lkr: number | null;
+  unit_price_usd: number | null;
   is_lowest_in_tender: boolean;
   tender_lowest_lkr: number | null;
+  tender_lowest_usd: number | null;
   diff_pct: number | null;
   local_agent: CompanyRef | null;
   manufacturer: CompanyRef | null;
   trader: CompanyRef | null;
   usecta_price_lkr: number | null;
+  usecta_price_usd: number | null;
   selected: boolean;
 }
 
