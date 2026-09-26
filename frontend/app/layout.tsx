@@ -5,7 +5,9 @@ import { THEME_SCRIPT, ThemeProvider } from "@/lib/theme";
 
 export const metadata: Metadata = {
   title: "USECTA Procurement System",
-  description: "USECTA procurement: SPMC tender intelligence and supplier portal",
+  description: "USECTA Procurement Portal",
+  // Staff app: never listed by search engines (the supplier and buyer portals opt back in).
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({
