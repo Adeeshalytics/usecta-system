@@ -3,13 +3,11 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { LogOut } from "lucide-react";
 import { clearTokens, getToken, getTokenRole } from "@/lib/api";
 import { portal, type PortalMe } from "@/lib/portal";
 import { cn } from "@/lib/utils";
 import NotificationBell from "./NotificationBell";
-import { CONTACT, Logo, WebsiteLink } from "@/components/Brand";
-import ThemeToggle from "@/components/ThemeToggle";
+import { PORTAL_WIDTH, PortalFooter, PortalHeader, navLinkClass } from "./PortalFrame";
 
 // Pages a visitor can open without signing in.
 const PUBLIC = [
@@ -72,78 +70,23 @@ export default function PortalShell({ children }: { children: React.ReactNode })
   return (
     <MeContext.Provider value={{ me, reload }}>
       <div className="min-h-screen flex flex-col">
-        <header className="border-b border-border bg-surface">
-          <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2 sm:gap-4">
-            <Link href="/supplier" className="flex items-center gap-3 shrink-0">
-              <Logo size={32} />
-              <span className="flex flex-col leading-tight">
-                <span className="text-sm font-semibold text-primary tracking-tight">USECTA</span>
-                <span className="hidden sm:block text-[11px] text-muted uppercase tracking-widest">
-                  Tender Portal
-                </span>
-              </span>
+        <PortalHeader home="/supplier" subtitle="Tender Portal" signedIn={signedIn}
+          signInHref="/supplier/login" registerHref="/supplier/register" onSignOut={signOut}>
+          {NAV.map((n) => (
+            <Link key={n.href} href={n.href} className={navLinkClass(pathname.startsWith(n.href))}>
+              {n.label}
             </Link>
-            <WebsiteLink className="hidden sm:inline-flex text-xs mr-auto" />
-            {signedIn ? (
-              <nav className="flex items-center gap-1 overflow-x-auto">
-                {NAV.map((n) => (
-                  <Link
-                    key={n.href}
-                    href={n.href}
-                    className={cn(
-                      "px-3 py-2 rounded-md text-sm whitespace-nowrap transition-colors",
-                      pathname.startsWith(n.href)
-                        ? "bg-accent/10 text-accent"
-                        : "text-muted hover:text-primary"
-                    )}
-                  >
-                    {n.label}
-                  </Link>
-                ))}
-                <NotificationBell />
-                <ThemeToggle />
-                <button
-                  onClick={signOut}
-                  className="ml-2 p-2 text-muted hover:text-primary"
-                  title="Sign out"
-                >
-                  <LogOut size={16} />
-                </button>
-              </nav>
-            ) : (
-              <div className="flex items-center gap-2">
-                <ThemeToggle />
-                <Link href="/supplier/login" className="btn-ghost whitespace-nowrap !px-3 sm:!px-4">
-                  Sign in
-                </Link>
-                <Link href="/supplier/register" className="btn-primary whitespace-nowrap !px-3 sm:!px-4">
-                  Register
-                </Link>
-              </div>
-            )}
-          </div>
-        </header>
-        <main className="flex-1 w-full max-w-6xl mx-auto px-4 py-8">
+          ))}
+          <NotificationBell />
+        </PortalHeader>
+        <main className={cn(PORTAL_WIDTH, "flex-1 py-8")}>
           {!ready ? (
             <div className="text-sm text-muted">Loading…</div>
           ) : (
             children
           )}
         </main>
-        <footer className="border-t border-border py-4 px-4 text-center text-[11px] text-muted space-y-1">
-          <p className="flex flex-wrap justify-center gap-x-2 gap-y-0.5">
-            <span>Need help?</span>
-            {CONTACT.emails.map((e) => (
-              <a key={e} href={`mailto:${e}`} className="hover:text-accent">{e}</a>
-            ))}
-            {CONTACT.phones.map((p) => (
-              <a key={p} href={`tel:${p.replace(/\s/g, "")}`} className="mono hover:text-accent whitespace-nowrap">{p}</a>
-            ))}
-          </p>
-          <p>
-            USECTA · {CONTACT.address} · <WebsiteLink />
-          </p>
-        </footer>
+        <PortalFooter />
       </div>
     </MeContext.Provider>
   );
