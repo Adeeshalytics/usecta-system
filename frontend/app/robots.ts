@@ -8,9 +8,11 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: ["/supplier", "/buyer"],
+      // Exact paths: a bare "/buyer" would also match the staff page /buyer-requests
+      // (and "/supplier" the staff page /supplier-portal).
+      allow: ["/supplier$", "/supplier/", "/buyer$", "/buyer/"],
       disallow: [
-        "/",
+        "/", // everything else: the staff app (including the homepage, which opens it)
         "/supplier/tenders",
         "/supplier/offers",
         "/supplier/profile",
