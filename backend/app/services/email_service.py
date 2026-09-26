@@ -102,6 +102,6 @@ if __name__ == "__main__":  # python -m app.services.email_service you@example.c
     if len(sys.argv) != 2:
         sys.exit("usage: python -m app.services.email_service <recipient>")
     backend = type(_backend()).__name__
-    ok = send_email(sys.argv[1], "USECTA Tender Portal test email",
+    ok = send_email(sys.argv[1], "USECTA Supplier Portal test email",
                     "If you can read this, transactional email from the portal is working.")
     print(f"backend={backend} sent={ok}")

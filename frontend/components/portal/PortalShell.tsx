@@ -70,7 +70,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
   return (
     <MeContext.Provider value={{ me, reload }}>
       <div className="min-h-screen flex flex-col">
-        <PortalHeader home="/supplier" subtitle="Tender Portal" signedIn={signedIn}
+        <PortalHeader home="/supplier" subtitle="Supplier Portal" signedIn={signedIn}
           signInHref="/supplier/login" registerHref="/supplier/register" onSignOut={signOut}>
           {NAV.map((n) => (
             <Link key={n.href} href={n.href} className={navLinkClass(pathname.startsWith(n.href))}>

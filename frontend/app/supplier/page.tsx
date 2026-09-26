@@ -19,7 +19,7 @@ export default function PortalLandingPage() {
 
   return (
     <PortalLanding
-      title="USECTA Tender Portal"
+      title="USECTA Supplier Portal"
       lead="Send USECTA your quotations for pharmaceutical raw materials, item by item."
       steps={STEPS}
       extra={

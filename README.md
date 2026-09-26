@@ -54,7 +54,7 @@ All emails go through `app/services/email_service.py`; business code calls named
 in `app/services/portal_emails.py` (`send_verification_email`, `send_password_reset_email`,
 `send_quote_status_email`, …). `EMAIL_BACKEND=console` (default) writes emails to the
 backend log instead of sending them; `EMAIL_BACKEND=resend` + `RESEND_API_KEY` sends via
-Resend from `EMAIL_FROM` (`USECTA Tender Portal <noreply@usecta.com>`). Keep the API key in
+Resend from `EMAIL_FROM` (`USECTA <noreply@usecta.com>`). Keep the API key in
 the server environment only.
 
 Suppliers and buyers don't have to verify their email: they use the portal straight after

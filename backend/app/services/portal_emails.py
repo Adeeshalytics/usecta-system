@@ -9,7 +9,7 @@ from app.models.tender import Tender
 from app.models.user import User
 from app.services.email_service import send_email, staff_recipients
 
-SIGNATURE = "\n\n— USECTA Tender Portal\nThis is an automated message; please reply through the portal."
+SIGNATURE = "\n\n— USECTA Supplier Portal\nThis is an automated message; please reply through the portal."
 
 
 def _link(path: str) -> str:
@@ -24,7 +24,7 @@ def _supplier_emails(db: Session, supplier_id) -> list[str]:
 
 
 def _offer_context(db: Session, offer: SupplierOffer) -> tuple[str, str]:
-    """(item name, tender portal title) for email subjects."""
+    """(item name, supplier portal title) for email subjects."""
     ti = db.query(TenderItem).filter(TenderItem.id == offer.tender_item_id).first()
     tender = db.query(Tender).filter(Tender.id == ti.tender_id).first() if ti else None
     item = f"Item {ti.item_number}" if ti and ti.item_number else "Tender item"
@@ -35,7 +35,7 @@ def send_verification_email(user: User, raw_token: str) -> bool:
     link = _link(f"/supplier/verify-email?token={raw_token}")
     return send_email(
         user.email,
-        "Verify your email for the USECTA Tender Portal",
+        "Verify your email for the USECTA Supplier Portal",
         f"Hello {user.name},\n\nPlease confirm your email address by opening this link:\n{link}\n\n"
         "The link is valid for 3 days." + SIGNATURE,
     )
@@ -45,7 +45,7 @@ def send_password_reset_email(user: User, raw_token: str) -> bool:
     link = _link(f"/supplier/reset-password?token={raw_token}")
     return send_email(
         user.email,
-        "Reset your USECTA Tender Portal password",
+        "Reset your USECTA Supplier Portal password",
         f"Hello {user.name},\n\nA password reset was requested for your account. Open this link to "
         f"choose a new password:\n{link}\n\nThe link is valid for 2 hours. If you did not request "
         "this, you can ignore this email." + SIGNATURE,

@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     # the Resend API. RESEND_API_KEY belongs in the server environment only.
     EMAIL_BACKEND: str = "console"
     RESEND_API_KEY: str = ""
-    EMAIL_FROM: str = "USECTA Tender Portal <noreply@usecta.com>"
+    EMAIL_FROM: str = "USECTA <noreply@usecta.com>"
     # Comma-separated USECTA addresses that receive portal notifications.
     STAFF_NOTIFY_EMAILS: str = ""
 
