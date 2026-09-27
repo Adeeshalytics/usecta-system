@@ -97,7 +97,7 @@ export default function ItemDetailPage() {
 
       <div className="card p-6">
         <h2 className="text-sm font-medium text-primary mb-4">
-          Price trend (LKR) across tenders
+          Price trend across tenders
         </h2>
         <PriceTrendChart rows={history} />
       </div>

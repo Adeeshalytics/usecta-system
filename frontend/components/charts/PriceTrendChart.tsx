@@ -40,9 +40,22 @@ export default function PriceTrendChart({ rows }: { rows: PriceHistoryRow[] }) {
     );
   }
 
-  // Order tenders by closing date (fallback: reference).
+  // Oldest tender on the left, latest on the right — the same order as the
+  // dashboard chart: by reference (SPMC/02/2025 -> year 2025, number 2), then
+  // closing date for references without that pattern (e.g. private tenders).
   const tenderKey = (r: PriceHistoryRow) => r.tender_reference ?? "—";
-  const tenders = Array.from(new Set(priced.map(tenderKey)));
+  const closing = new Map(priced.map((r) => [tenderKey(r), r.closing_date ?? ""]));
+  const seq = (ref: string): [number, number] => {
+    const m = ref.match(/\/(\d+)\/(\d+)/);
+    if (m) return [Number(m[2]), Number(m[1])];
+    const year = Number((closing.get(ref) ?? "").slice(0, 4));
+    return [year || 9999, 9999];
+  };
+  const tenders = Array.from(new Set(priced.map(tenderKey))).sort((a, b) => {
+    const [ya, na] = seq(a);
+    const [yb, nb] = seq(b);
+    return ya - yb || na - nb || (closing.get(a) ?? "").localeCompare(closing.get(b) ?? "") || a.localeCompare(b);
+  });
   const agents = Array.from(
     new Set(priced.map((r) => r.local_agent ?? "Unknown"))
   );
