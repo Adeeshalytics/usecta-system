@@ -171,7 +171,7 @@ export default function SettingsPage() {
         )}
         <form
           onSubmit={addRate}
-          className="px-5 py-4 border-b border-border grid grid-cols-4 gap-3 items-end bg-bg/40"
+          className="px-5 py-4 border-b border-border grid grid-cols-2 sm:grid-cols-4 gap-3 items-end bg-bg/40"
         >
           <div>
             <label className="label">Currency</label>

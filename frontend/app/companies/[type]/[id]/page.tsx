@@ -215,7 +215,7 @@ export default function CompanyDetailPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Stat value={c.tender_count} label="Tenders involved" />
         <Stat value={c.bid_count} label="Tender bids seen" />
         <Stat

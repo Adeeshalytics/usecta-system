@@ -13,6 +13,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [ready, setReady] = useState(false);
+  // Phones and tablets: the sidebar is a drawer opened from the top bar.
+  const [navOpen, setNavOpen] = useState(false);
+
+  useEffect(() => setNavOpen(false), [pathname]);
 
   // The supplier portal has its own layout and sign-in (app/supplier/layout.tsx).
   // Exact prefix: the staff page /supplier-portal is not part of it.
@@ -53,10 +57,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <CurrencyProvider>
       <div className="flex min-h-screen">
-        <Sidebar />
+        <Sidebar open={navOpen} onClose={() => setNavOpen(false)} />
         <div className="flex-1 flex flex-col min-w-0">
-          <TopBar />
-          <main className="flex-1 p-6 overflow-x-hidden">{children}</main>
+          <TopBar onMenu={() => setNavOpen(true)} />
+          <main className="flex-1 p-4 sm:p-6 overflow-x-hidden">{children}</main>
         </div>
       </div>
     </CurrencyProvider>

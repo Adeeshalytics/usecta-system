@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LogOut } from "lucide-react";
+import { LogOut, Menu } from "lucide-react";
 import { api, clearTokens } from "@/lib/api";
 import type { User } from "@/lib/types";
 import { useCurrency, type Ccy } from "@/lib/currency";
 import NotificationPanel from "./NotificationPanel";
 import ThemeToggle from "@/components/ThemeToggle";
 
-export default function TopBar() {
+export default function TopBar({ onMenu }: { onMenu: () => void }) {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
 
@@ -28,17 +28,24 @@ export default function TopBar() {
   }
 
   return (
-    <header className="h-16 shrink-0 sticky top-0 z-10 border-b border-border bg-bg/80 backdrop-blur flex items-center justify-between px-6">
-      <div className="text-sm text-muted">
+    <header className="h-16 shrink-0 sticky top-0 z-10 border-b border-border bg-bg/80 backdrop-blur flex items-center justify-between gap-3 px-4 sm:px-6">
+      <div className="flex items-center gap-2 text-sm text-muted">
+        <button
+          onClick={onMenu}
+          className="-ml-1 p-1.5 text-muted hover:text-primary lg:hidden"
+          aria-label="Open menu"
+        >
+          <Menu size={20} />
+        </button>
         {/* Active tender context placeholder (Phase 2 wires this up) */}
-        <span className="text-primary font-medium">Workspace</span>
+        <span className="hidden sm:inline text-primary font-medium">Workspace</span>
       </div>
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3 sm:gap-4">
         <CurrencySwitcher />
         <ThemeToggle />
         <NotificationPanel />
         <div className="flex items-center gap-3">
-          <div className="text-right leading-tight">
+          <div className="hidden sm:block text-right leading-tight">
             <div className="text-sm text-primary">{user?.name ?? "…"}</div>
             <div className="text-[11px] text-muted capitalize">
               {user?.role ?? ""}

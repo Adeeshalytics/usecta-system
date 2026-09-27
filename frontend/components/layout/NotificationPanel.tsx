@@ -107,7 +107,7 @@ export default function NotificationPanel() {
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="fixed top-16 right-4 z-50 w-96 max-h-[70vh] card shadow-2xl flex flex-col">
+          <div className="fixed top-16 right-2 sm:right-4 z-50 w-[calc(100vw-1rem)] sm:w-96 max-h-[70vh] card shadow-2xl flex flex-col">
             <div className="flex items-center justify-between px-4 py-3 border-b border-border">
               <h3 className="text-sm font-medium text-primary">Notifications</h3>
               <div className="flex items-center gap-3">
