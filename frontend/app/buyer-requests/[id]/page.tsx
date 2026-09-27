@@ -208,7 +208,7 @@ export default function BuyerRequestReview() {
               const ref = i.reference;
               return (
                 <tr key={i.id} className="border-t border-border align-top">
-                  <td className="px-4 py-3 max-w-[260px]">
+                  <td className="px-4 py-3 max-w-[260px] cell-wrap">
                     <div className="text-primary">{i.item_name}</div>
                     {i.specification && <div className="text-xs text-muted whitespace-pre-line">{i.specification}</div>}
                     {r.spec_files.filter((f) => f.request_item_id === i.id).map((f) => (

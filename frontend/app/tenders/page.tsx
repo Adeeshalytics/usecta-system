@@ -28,8 +28,8 @@ export default function TendersPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex-1 min-w-[10rem]">
           <h1 className="text-lg font-semibold text-primary">Tenders</h1>
           <p className="text-sm text-muted">All tenders and their status.</p>
         </div>
@@ -38,7 +38,7 @@ export default function TendersPage() {
         </Link>
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {FILTERS.map((f) => (
           <button
             key={f}
@@ -64,7 +64,7 @@ export default function TendersPage() {
           ctaHref="/tenders/new"
         />
       ) : (
-        <div className="card overflow-hidden">
+        <div className="card overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-muted text-xs uppercase tracking-wide">

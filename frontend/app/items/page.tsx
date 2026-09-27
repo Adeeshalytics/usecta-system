@@ -31,8 +31,8 @@ export default function ItemsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex-1 min-w-[10rem]">
           <h1 className="text-lg font-semibold text-primary">Item Master</h1>
           <p className="text-sm text-muted">
             Canonical item registry with aliases for cross-tender matching.
@@ -80,7 +80,7 @@ export default function ItemsPage() {
           ctaHref="/items/new"
         />
       ) : (
-        <div className="card overflow-hidden">
+        <div className="card overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-muted text-xs uppercase tracking-wide">
@@ -94,7 +94,7 @@ export default function ItemsPage() {
             <tbody>
               {items.map((it) => (
                 <tr key={it.id} className="border-t border-border hover:bg-border/20">
-                  <td className="px-5 py-3">
+                  <td className="px-5 py-3 cell-wrap">
                     <Link
                       href={`/items/${it.id}`}
                       className="text-accent hover:underline"

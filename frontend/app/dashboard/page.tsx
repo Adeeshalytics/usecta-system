@@ -81,51 +81,53 @@ export default function DashboardPage() {
             .
           </div>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-muted text-xs uppercase tracking-wide">
-                <th className="px-5 py-2 font-medium">Reference</th>
-                <th className="px-5 py-2 font-medium">Title</th>
-                <th className="px-5 py-2 font-medium">Closing</th>
-                <th className="px-5 py-2 font-medium">Countdown</th>
-                <th className="px-5 py-2 font-medium">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {active
-                .slice()
-                .sort(
-                  (a, b) =>
-                    (daysUntil(a.closing_date) ?? 9999) -
-                    (daysUntil(b.closing_date) ?? 9999)
-                )
-                .map((t) => (
-                  <tr
-                    key={t.id}
-                    className="border-t border-border hover:bg-border/20"
-                  >
-                    <td className="px-5 py-3">
-                      <Link
-                        href={`/tenders/${t.id}`}
-                        className="text-accent hover:underline mono"
-                      >
-                        {t.reference}
-                      </Link>
-                    </td>
-                    <td className="px-5 py-3 text-primary">{t.title ?? "—"}</td>
-                    <td className="px-5 py-3 text-muted">
-                      {formatDate(t.closing_date)}
-                    </td>
-                    <td className="px-5 py-3">
-                      <CountdownBadge date={t.closing_date} />
-                    </td>
-                    <td className="px-5 py-3">
-                      <StatusBadge status={t.status} />
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-muted text-xs uppercase tracking-wide">
+                  <th className="px-5 py-2 font-medium">Reference</th>
+                  <th className="px-5 py-2 font-medium">Title</th>
+                  <th className="px-5 py-2 font-medium">Closing</th>
+                  <th className="px-5 py-2 font-medium">Countdown</th>
+                  <th className="px-5 py-2 font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {active
+                  .slice()
+                  .sort(
+                    (a, b) =>
+                      (daysUntil(a.closing_date) ?? 9999) -
+                      (daysUntil(b.closing_date) ?? 9999)
+                  )
+                  .map((t) => (
+                    <tr
+                      key={t.id}
+                      className="border-t border-border hover:bg-border/20"
+                    >
+                      <td className="px-5 py-3">
+                        <Link
+                          href={`/tenders/${t.id}`}
+                          className="text-accent hover:underline mono"
+                        >
+                          {t.reference}
+                        </Link>
+                      </td>
+                      <td className="px-5 py-3 text-primary">{t.title ?? "—"}</td>
+                      <td className="px-5 py-3 text-muted">
+                        {formatDate(t.closing_date)}
+                      </td>
+                      <td className="px-5 py-3">
+                        <CountdownBadge date={t.closing_date} />
+                      </td>
+                      <td className="px-5 py-3">
+                        <StatusBadge status={t.status} />
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 

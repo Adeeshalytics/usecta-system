@@ -114,57 +114,59 @@ export default function ItemDetailPage() {
             upload page.
           </div>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-muted text-xs uppercase tracking-wide">
-                <th className="px-5 py-2 font-medium">Tender</th>
-                <th className="px-5 py-2 font-medium">Price</th>
-                <th className="px-5 py-2 font-medium">As quoted</th>
-                <th className="px-5 py-2 font-medium">Local Agent</th>
-                <th className="px-5 py-2 font-medium">Supplier</th>
-                <th className="px-5 py-2 font-medium">Manufacturer</th>
-              </tr>
-            </thead>
-            <tbody>
-              {history.map((r, i) => {
-                const isLowest = i === 0; // sorted ascending by USD from API
-                return (
-                  <tr
-                    key={r.id}
-                    className={`border-t border-border ${
-                      isLowest ? "bg-success/5" : ""
-                    }`}
-                  >
-                    <td className="px-5 py-3 mono text-accent">
-                      {r.tender_reference ?? "—"}
-                    </td>
-                    <td className="px-5 py-3 mono text-primary">
-                      {hist(r.unit_price_usd, r.unit_price_lkr)}
-                      {isLowest && (
-                        <span className="ml-2 text-[10px] text-success">
-                          ← lowest
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-5 py-3 mono text-muted">
-                      <QuotedPrice
-                        price={r.unit_price}
-                        ttPrice={r.tt_unit_price}
-                        currency={r.currency}
-                      />
-                    </td>
-                    <td className="px-5 py-3 text-primary">
-                      {r.local_agent ?? "—"}
-                    </td>
-                    <td className="px-5 py-3 text-muted">{r.trader ?? "—"}</td>
-                    <td className="px-5 py-3 text-muted">
-                      {r.manufacturer ?? "—"}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-muted text-xs uppercase tracking-wide">
+                  <th className="px-5 py-2 font-medium">Tender</th>
+                  <th className="px-5 py-2 font-medium">Price</th>
+                  <th className="px-5 py-2 font-medium">As quoted</th>
+                  <th className="px-5 py-2 font-medium">Local Agent</th>
+                  <th className="px-5 py-2 font-medium">Supplier</th>
+                  <th className="px-5 py-2 font-medium">Manufacturer</th>
+                </tr>
+              </thead>
+              <tbody>
+                {history.map((r, i) => {
+                  const isLowest = i === 0; // sorted ascending by USD from API
+                  return (
+                    <tr
+                      key={r.id}
+                      className={`border-t border-border ${
+                        isLowest ? "bg-success/5" : ""
+                      }`}
+                    >
+                      <td className="px-5 py-3 mono text-accent">
+                        {r.tender_reference ?? "—"}
+                      </td>
+                      <td className="px-5 py-3 mono text-primary">
+                        {hist(r.unit_price_usd, r.unit_price_lkr)}
+                        {isLowest && (
+                          <span className="ml-2 text-[10px] text-success">
+                            ← lowest
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3 mono text-muted">
+                        <QuotedPrice
+                          price={r.unit_price}
+                          ttPrice={r.tt_unit_price}
+                          currency={r.currency}
+                        />
+                      </td>
+                      <td className="px-5 py-3 text-primary">
+                        {r.local_agent ?? "—"}
+                      </td>
+                      <td className="px-5 py-3 text-muted">{r.trader ?? "—"}</td>
+                      <td className="px-5 py-3 text-muted">
+                        {r.manufacturer ?? "—"}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 

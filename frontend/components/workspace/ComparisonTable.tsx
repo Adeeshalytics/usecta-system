@@ -50,7 +50,7 @@ export default function ComparisonTable({
                 <td className="px-4 py-3 text-muted mono">
                   {it.item_number ?? "—"}
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-4 py-3 cell-wrap">
                   <div className="text-primary">{it.item_name}</div>
                   {it.unit && (
                     <div className="text-[11px] text-muted">{it.unit}</div>

@@ -219,30 +219,32 @@ export default function SettingsPage() {
             convert to LKR.
           </div>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-muted text-xs uppercase tracking-wide">
-                <th className="px-5 py-2 font-medium">Currency</th>
-                <th className="px-5 py-2 font-medium">Rate (LKR)</th>
-                <th className="px-5 py-2 font-medium">Date</th>
-                <th className="px-5 py-2 font-medium">Source</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(showAll ? rates : rates.slice(0, HISTORY_ROWS)).map((r) => (
-                <tr key={r.id} className="border-t border-border">
-                  <td className="px-5 py-3 mono text-primary">
-                    {r.from_currency} → {r.to_currency}
-                  </td>
-                  <td className="px-5 py-3 mono text-primary">{r.rate}</td>
-                  <td className="px-5 py-3 text-muted">
-                    {formatDate(r.rate_date)}
-                  </td>
-                  <td className="px-5 py-3 text-muted text-xs">{sourceLabel(r.source)}</td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-muted text-xs uppercase tracking-wide">
+                  <th className="px-5 py-2 font-medium">Currency</th>
+                  <th className="px-5 py-2 font-medium">Rate (LKR)</th>
+                  <th className="px-5 py-2 font-medium">Date</th>
+                  <th className="px-5 py-2 font-medium">Source</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {(showAll ? rates : rates.slice(0, HISTORY_ROWS)).map((r) => (
+                  <tr key={r.id} className="border-t border-border">
+                    <td className="px-5 py-3 mono text-primary">
+                      {r.from_currency} → {r.to_currency}
+                    </td>
+                    <td className="px-5 py-3 mono text-primary">{r.rate}</td>
+                    <td className="px-5 py-3 text-muted">
+                      {formatDate(r.rate_date)}
+                    </td>
+                    <td className="px-5 py-3 text-muted text-xs">{sourceLabel(r.source)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
         {rates.length > HISTORY_ROWS && (
           <button className="w-full px-5 py-2 border-t border-border text-xs text-accent hover:underline"

@@ -169,7 +169,7 @@ export default function ReviewOffer() {
           )}
 
           <div className="card p-5 space-y-3">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-sm font-medium text-primary">Quotation documents</h2>
               {o.documents.length > 0 && (
                 <button className="btn-ghost !py-1 !px-3 text-xs"
@@ -206,30 +206,32 @@ export default function ReviewOffer() {
             {o.benchmarks.length === 0 ? (
               <p className="p-5 text-sm text-muted">No past SPMC results for this item.</p>
             ) : (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-muted text-xs uppercase tracking-wide">
-                    <th className="px-5 py-2 font-medium">Tender</th>
-                    <th className="px-5 py-2 font-medium">Lowest bid</th>
-                    <th className="px-5 py-2 font-medium">≈ {ccy}</th>
-                    <th className="px-5 py-2 font-medium">Lowest by</th>
-                    <th className="px-5 py-2 font-medium">USECTA bid</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {o.benchmarks.map((b) => (
-                    <tr key={b.tender_reference} className="border-t border-border">
-                      <td className="px-5 py-2.5 mono text-muted">{b.tender_reference}</td>
-                      <td className="px-5 py-2.5 mono">
-                        <QuotedPrice price={b.lowest_price} currency={b.lowest_currency} />
-                      </td>
-                      <td className="px-5 py-2.5 mono text-muted">{hist(b.lowest_price_usd, b.lowest_price_lkr)}</td>
-                      <td className="px-5 py-2.5 text-muted">{b.lowest_by ?? "—"}</td>
-                      <td className="px-5 py-2.5 mono text-accent">{hist(b.usecta_price_usd, b.usecta_price_lkr)}</td>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-muted text-xs uppercase tracking-wide">
+                      <th className="px-5 py-2 font-medium">Tender</th>
+                      <th className="px-5 py-2 font-medium">Lowest bid</th>
+                      <th className="px-5 py-2 font-medium">≈ {ccy}</th>
+                      <th className="px-5 py-2 font-medium">Lowest by</th>
+                      <th className="px-5 py-2 font-medium">USECTA bid</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {o.benchmarks.map((b) => (
+                      <tr key={b.tender_reference} className="border-t border-border">
+                        <td className="px-5 py-2.5 mono text-muted">{b.tender_reference}</td>
+                        <td className="px-5 py-2.5 mono">
+                          <QuotedPrice price={b.lowest_price} currency={b.lowest_currency} />
+                        </td>
+                        <td className="px-5 py-2.5 mono text-muted">{hist(b.lowest_price_usd, b.lowest_price_lkr)}</td>
+                        <td className="px-5 py-2.5 text-muted">{b.lowest_by ?? "—"}</td>
+                        <td className="px-5 py-2.5 mono text-accent">{hist(b.usecta_price_usd, b.usecta_price_lkr)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
 

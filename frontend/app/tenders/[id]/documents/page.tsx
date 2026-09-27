@@ -67,8 +67,8 @@ export default function DocumentTrackerPage() {
         <ArrowLeft size={16} /> Back to tender
       </Link>
 
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex-1 min-w-[10rem]">
           <h1 className="text-lg font-semibold text-primary">
             Document & Compliance Tracker
           </h1>
@@ -126,7 +126,7 @@ export default function DocumentTrackerPage() {
             <tbody>
               {visibleItems.map((it) => (
                 <tr key={it.tender_item_id} className="border-t border-border">
-                  <td className="px-4 py-2 text-primary sticky left-0 bg-surface">
+                  <td className="px-4 py-2 text-primary sticky left-0 bg-surface cell-wrap max-md:min-w-[10rem]">
                     <span className="text-muted mono mr-2">
                       {it.item_number ?? ""}
                     </span>

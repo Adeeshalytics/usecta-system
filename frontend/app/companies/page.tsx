@@ -49,14 +49,14 @@ function CompaniesList() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex-1 min-w-[10rem]">
           <h1 className="text-lg font-semibold text-primary">Companies</h1>
           <p className="text-sm text-muted">
             Traders, manufacturers and local agents seen across tenders.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Link href="/traders/new" className="btn-ghost">
             <Plus size={16} /> Add Trader
           </Link>
@@ -67,7 +67,7 @@ function CompaniesList() {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="inline-flex rounded-md border border-border p-0.5">
+        <div className="inline-flex max-w-full overflow-x-auto whitespace-nowrap rounded-md border border-border p-0.5">
           {FILTERS.map((f) => (
             <button
               key={f.label}
@@ -108,7 +108,7 @@ function CompaniesList() {
           description="Companies appear here once you upload tender price sheets or add them manually."
         />
       ) : (
-        <div className="card overflow-hidden">
+        <div className="card overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-muted text-xs uppercase tracking-wide">
@@ -125,7 +125,7 @@ function CompaniesList() {
                   key={`${c.type}-${c.id}`}
                   className="border-t border-border hover:bg-border/20"
                 >
-                  <td className="px-5 py-3">
+                  <td className="px-5 py-3 cell-wrap">
                     <Link
                       href={`/companies/${c.type}/${c.id}`}
                       className="text-accent hover:underline"

@@ -55,8 +55,8 @@ export default function SubmissionPage() {
         <ArrowLeft size={16} /> Back to tender
       </Link>
 
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex-1 min-w-[10rem]">
           <h1 className="text-lg font-semibold text-primary">
             Bid Submission & Outcomes
           </h1>
@@ -108,22 +108,24 @@ export default function SubmissionPage() {
                 {sub.items.length} item{sub.items.length !== 1 ? "s" : ""}
               </span>
             </div>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-muted text-xs uppercase tracking-wide">
-                  <th className="px-5 py-2 font-medium">Item</th>
-                  <th className="px-5 py-2 font-medium">Trader</th>
-                  <th className="px-5 py-2 font-medium">Bid (LKR)</th>
-                  <th className="px-5 py-2 font-medium">Outcome</th>
-                  <th className="px-5 py-2 font-medium"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {sub.items.map((it) => (
-                  <OutcomeRow key={it.id} item={it} onSaved={load} />
-                ))}
-              </tbody>
-            </table>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-muted text-xs uppercase tracking-wide">
+                    <th className="px-5 py-2 font-medium">Item</th>
+                    <th className="px-5 py-2 font-medium">Trader</th>
+                    <th className="px-5 py-2 font-medium">Bid (LKR)</th>
+                    <th className="px-5 py-2 font-medium">Outcome</th>
+                    <th className="px-5 py-2 font-medium"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sub.items.map((it) => (
+                    <OutcomeRow key={it.id} item={it} onSaved={load} />
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         ))
       )}
@@ -164,7 +166,7 @@ function OutcomeRow({
 
   return (
     <tr className="border-t border-border align-top">
-      <td className="px-5 py-3 text-primary">{item.item_name ?? "—"}</td>
+      <td className="px-5 py-3 text-primary cell-wrap">{item.item_name ?? "—"}</td>
       <td className="px-5 py-3 text-muted">{item.trader_name ?? "—"}</td>
       <td className="px-5 py-3 mono text-primary">
         {money(item.final_bid_price_lkr)}

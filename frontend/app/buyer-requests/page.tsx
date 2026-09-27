@@ -50,7 +50,7 @@ export default function BuyerRequests() {
           What buyers asked for on the buyer portal (portal.usecta.com/buyer). Only USECTA sees these.
         </p>
       </div>
-      <div className="inline-flex rounded-md border border-border p-0.5">
+      <div className="inline-flex max-w-full overflow-x-auto whitespace-nowrap rounded-md border border-border p-0.5">
         {TABS.map((t) => (
           <button key={t.label} onClick={() => setStatus(t.value)}
             className={cn("px-3 py-1.5 text-sm rounded transition-colors",
@@ -78,7 +78,7 @@ export default function BuyerRequests() {
             {!rows ? (
               <tr><td colSpan={5} className="px-4 py-6 text-muted">Loading…</td></tr>
             ) : rows.length === 0 ? (
-              <tr><td colSpan={5} className="px-4 py-8 text-center text-muted">No requests here.</td></tr>
+              <tr><td colSpan={5} className="px-4 py-8 sm:text-center text-muted">No requests here.</td></tr>
             ) : (
               rows.map((r) => (
                 <tr key={r.id} className="border-t border-border hover:bg-border/20">

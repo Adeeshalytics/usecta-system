@@ -312,7 +312,7 @@ export default function CompanyDetailPage() {
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 cell-wrap">
                       {r.item_id ? (
                         <Link
                           href={`/items/${r.item_id}`}

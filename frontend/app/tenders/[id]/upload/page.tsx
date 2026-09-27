@@ -218,7 +218,7 @@ export default function UploadHistoricalPage() {
 function Steps({ step }: { step: number }) {
   const labels = ["Upload", "Map Columns", "Review", "Done"];
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       {labels.map((l, i) => {
         const n = i + 1;
         const active = step === n;

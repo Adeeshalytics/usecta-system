@@ -101,7 +101,7 @@ function ReviewQueue() {
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="inline-flex rounded-md border border-border p-0.5">
+        <div className="inline-flex max-w-full overflow-x-auto whitespace-nowrap rounded-md border border-border p-0.5">
           {TABS.map((t) => (
             <button
               key={t.label}
@@ -155,7 +155,7 @@ function ReviewQueue() {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id} className="border-t border-border hover:bg-border/20 align-top">
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-3 cell-wrap">
                     <Link href={`/supplier-portal/offers/${r.id}`} className="text-accent hover:underline">
                       <span className="mono text-xs text-muted mr-1">#{r.item_number ?? "—"}</span>
                       {r.item_name}

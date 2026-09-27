@@ -163,7 +163,7 @@ export default function ItemImportDialog({
                           <td className="px-3 py-2 mono text-right text-primary">{lkr(r.bid_bond)}</td>
                         )}
                         <td className="px-3 py-2 text-muted">{r.tender_sample ?? "—"}</td>
-                        <td className="px-3 py-2 text-xs text-muted max-w-[280px]">
+                        <td className="px-3 py-2 text-xs text-muted max-w-[280px] cell-wrap">
                           <div className="line-clamp-2 whitespace-pre-line">{r.specification ?? "—"}</div>
                         </td>
                         <td className="px-3 py-2">

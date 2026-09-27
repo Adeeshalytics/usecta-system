@@ -116,7 +116,7 @@ export default function BidSheetPage() {
           Bid on all priced items
         </button>
         <div className="ml-auto flex flex-wrap items-center gap-3">
-          <div className="inline-flex rounded-md border border-border p-0.5">
+          <div className="inline-flex max-w-full overflow-x-auto whitespace-nowrap rounded-md border border-border p-0.5">
             {FILTERS.map((f) => (
               <button key={f.key} onClick={() => setFilter(f.key)}
                 className={cn("px-3 py-1.5 text-sm rounded transition-colors",
@@ -214,7 +214,7 @@ function Row({ row: r, defaultMargin, bonds, onUpdate }: {
           onChange={(e) => onUpdate({ bidding: e.target.checked })} />
       </td>
       <td className="px-3 py-3 mono text-muted">{r.item_number ?? "—"}</td>
-      <td className="px-3 py-3 max-w-[260px]">
+      <td className="px-3 py-3 max-w-[260px] cell-wrap">
         <div className="text-primary">{r.item_name}</div>
         <div className="text-[11px] text-muted mono">
           {r.quantity != null ? `${r.quantity.toLocaleString("en-US")} ${r.unit ?? ""}` : "No quantity"}

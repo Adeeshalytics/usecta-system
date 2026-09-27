@@ -45,8 +45,8 @@ export default function WorkspacePage() {
         <ArrowLeft size={16} /> Back to tender
       </Link>
 
-      <div className="sticky top-16 z-10 -mx-6 px-6 py-3 bg-bg/90 backdrop-blur border-b border-border flex items-center justify-between">
-        <div className="flex items-center gap-4">
+      <div className="sm:sticky top-16 z-10 -mx-4 px-4 sm:-mx-6 sm:px-6 py-3 bg-bg/90 backdrop-blur border-b border-border flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <h1 className="text-lg font-semibold text-primary mono">
             {data?.tender_reference ?? "…"}
           </h1>
@@ -62,7 +62,7 @@ export default function WorkspacePage() {
             </div>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button className="btn-ghost" onClick={() => setShowImport(true)}>
             <Upload size={16} /> Upload Items
           </button>
