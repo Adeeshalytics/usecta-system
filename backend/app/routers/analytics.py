@@ -81,13 +81,16 @@ def _tender_seq(ref: str | None):
 
 
 @router.get("/price-trends")
-def price_trends(min_tenders: int = 2, db: Session = Depends(get_db)):
-    """Lowest LKR price per item per tender, for the dashboard fluctuation chart.
+def price_trends(min_tenders: int = 1, db: Session = Depends(get_db)):
+    """Lowest USD price per item per tender (as quoted), for the dashboard chart.
 
-    Only items that appear in >= min_tenders distinct tenders are returned.
+    Each point also lists every price recorded in that tender, lowest first, for
+    the chart's hover card. Items priced in fewer than min_tenders distinct
+    tenders are left out; items come back in alphabetical order.
     """
     rows = (
-        db.query(HistoricalPrice)
+        db.query(HistoricalPrice, LocalAgent)
+        .outerjoin(LocalAgent, LocalAgent.id == HistoricalPrice.local_agent_id)
         .filter(
             HistoricalPrice.item_id.isnot(None),
             HistoricalPrice.unit_price_usd.isnot(None),
@@ -97,36 +100,45 @@ def price_trends(min_tenders: int = 2, db: Session = Depends(get_db)):
     tenders = {t.id: t.reference for t in db.query(Tender).all()}
     items = {i.id: i.canonical_name for i in db.query(Item).all()}
 
-    # The lowest bid per tender in USD, as quoted (its LKR value for reference).
-    per_item: dict = defaultdict(dict)  # item -> tender ref -> (lowest USD, its LKR)
+    per_item: dict = defaultdict(lambda: defaultdict(list))  # item -> tender ref -> prices
     refs_present: set = set()
-    for r in rows:
+    for r, agent in rows:
         ref = tenders.get(r.tender_id)
         if not ref:
             continue
-        price = float(r.unit_price_usd)
-        cur = per_item[r.item_id].get(ref)
-        if cur is None or price < cur[0]:
-            per_item[r.item_id][ref] = (price, round(float(r.unit_price_lkr), 2) if r.unit_price_lkr is not None else None)
+        per_item[r.item_id][ref].append(
+            {
+                "local_agent": agent.name if agent else r.local_agent_raw,
+                "price": float(r.unit_price) if r.unit_price is not None else None,
+                "currency": r.currency,
+                # USD as quoted; LKR as recorded, for reference.
+                "price_usd": round(float(r.unit_price_usd), 2),
+                "price_lkr": round(float(r.unit_price_lkr), 2) if r.unit_price_lkr is not None else None,
+            }
+        )
         refs_present.add(ref)
 
     ordered_refs = sorted(refs_present, key=_tender_seq)
 
     out = []
-    for item_id, pts in per_item.items():
-        if len(pts) < min_tenders:
+    for item_id, by_ref in per_item.items():
+        if len(by_ref) < min_tenders:
             continue
-        series = [
-            {
-                "tender": r,
-                "lowest_usd": round(pts[r][0], 2),
-                "lowest_lkr": pts[r][1],
-            }
-            for r in ordered_refs
-            if r in pts
-        ]
+        series = []
+        for ref in ordered_refs:
+            if ref not in by_ref:
+                continue
+            prices = sorted(by_ref[ref], key=lambda p: p["price_usd"])
+            series.append(
+                {
+                    "tender": ref,
+                    "lowest_usd": prices[0]["price_usd"],
+                    "lowest_lkr": prices[0]["price_lkr"],
+                    "prices": prices,
+                }
+            )
         first, last = series[0]["lowest_usd"], series[-1]["lowest_usd"]  # change in USD
-        change_pct = round((last - first) / first * 100, 1) if first else None
+        change_pct = round((last - first) / first * 100, 1) if first and len(series) > 1 else None
         out.append(
             {
                 "item_id": str(item_id),
@@ -135,9 +147,7 @@ def price_trends(min_tenders: int = 2, db: Session = Depends(get_db)):
                 "change_pct": change_pct,
             }
         )
-    # Most tender coverage first, then biggest absolute mover — so the default
-    # selected item spans the full timeline (incl. the latest tender).
-    out.sort(key=lambda x: (-len(x["points"]), -abs(x["change_pct"] or 0)))
+    out.sort(key=lambda x: x["item_name"].casefold())
     return {"tenders": ordered_refs, "items": out, "usd_rate": current_usd_rate(db)}
 
 

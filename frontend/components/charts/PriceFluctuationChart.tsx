@@ -11,8 +11,9 @@ import {
   YAxis,
 } from "recharts";
 import { api } from "@/lib/api";
-import type { PriceTrends } from "@/lib/types";
-import { useCurrency } from "@/lib/currency";
+import type { PriceTrendPrice, PriceTrends } from "@/lib/types";
+import { useCurrency, type Ccy } from "@/lib/currency";
+import { formatMoney } from "@/lib/utils";
 import { fitAxis } from "@/lib/chart";
 import { useChartColors } from "@/lib/theme";
 
@@ -25,10 +26,15 @@ export default function PriceFluctuationChart() {
 
   useEffect(() => {
     api
-      .priceTrends(2)
+      .priceTrends()
       .then((d) => {
         setData(d);
-        if (d.items.length) setSelected(d.items[0].item_id);
+        // The list is A–Z; start on the item with the longest history (then the
+        // biggest mover), so the first chart spans the full timeline.
+        const first = [...d.items].sort(
+          (a, b) => b.points.length - a.points.length || Math.abs(b.change_pct ?? 0) - Math.abs(a.change_pct ?? 0)
+        )[0];
+        if (first) setSelected(first.item_id);
       })
       .finally(() => setLoading(false));
   }, []);
@@ -42,7 +48,9 @@ export default function PriceFluctuationChart() {
     () =>
       item?.points.map((p) => ({
         tender: p.tender.replace("SPMC/", ""),
+        reference: p.tender,
         lowest: ccy === "USD" ? p.lowest_usd : p.lowest_lkr,
+        prices: p.prices,
       })) ?? [],
     [item, ccy]
   );
@@ -71,8 +79,7 @@ export default function PriceFluctuationChart() {
           Lowest-price fluctuation
         </h2>
         <p className="text-sm text-muted">
-          Needs an item priced in at least two tenders. Upload more historical
-          data to see trends.
+          No priced items yet. Upload past-tender sheets to see prices here.
         </p>
       </div>
     );
@@ -85,8 +92,8 @@ export default function PriceFluctuationChart() {
             Lowest-price fluctuation
           </h2>
           <p className="text-[11px] text-muted">
-            Lowest {ccy}/kg per tender · {data.items.length} items tracked across
-            tenders
+            Lowest {ccy}/kg per tender · {data.items.length} items · hover a point
+            for every price
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -141,13 +148,17 @@ export default function PriceFluctuationChart() {
             tickFormatter={axisFmt}
           />
           <Tooltip
-            contentStyle={{
-              background: c.tooltipBg,
-              border: `1px solid ${c.grid}`,
-              borderRadius: 8,
-              color: c.tooltipText,
-            }}
-            formatter={(v: number) => [fmt(v), "Lowest"]}
+            content={({ active, payload }) =>
+              active && payload?.length ? (
+                <PricesCard
+                  reference={payload[0].payload.reference}
+                  prices={payload[0].payload.prices}
+                  ccy={ccy}
+                  fmt={fmt}
+                  style={{ background: c.tooltipBg, borderColor: c.grid, color: c.tooltipText }}
+                />
+              ) : null
+            }
           />
           <Line
             type="monotone"
@@ -160,6 +171,48 @@ export default function PriceFluctuationChart() {
           />
         </LineChart>
       </ResponsiveContainer>
+    </div>
+  );
+}
+
+/** Hover card: every price recorded in the tender, lowest first. */
+function PricesCard({
+  reference,
+  prices,
+  ccy,
+  fmt,
+  style,
+}: {
+  reference: string;
+  prices: PriceTrendPrice[];
+  ccy: Ccy;
+  fmt: (v: number) => string;
+  style: React.CSSProperties;
+}) {
+  return (
+    <div className="rounded-lg border px-3 py-2 text-xs shadow-lg max-w-[320px]" style={style}>
+      <div className="font-medium mb-1.5">
+        {reference} · {prices.length} price{prices.length === 1 ? "" : "s"}
+      </div>
+      <table className="w-full">
+        <tbody>
+          {prices.map((p, i) => {
+            const shown = ccy === "USD" ? p.price_usd : p.price_lkr;
+            // Quoted in another currency: show the original too.
+            const quoted = p.price != null && p.currency && p.currency !== ccy ? formatMoney(p.price, p.currency) : null;
+            return (
+              <tr key={i} className={i === 0 ? "text-success" : undefined}>
+                <td className="pr-3 py-0.5 truncate max-w-[170px]">{p.local_agent ?? "Unknown"}</td>
+                <td className="py-0.5 text-right mono whitespace-nowrap">
+                  {shown != null ? fmt(shown) : "—"}
+                  {quoted && <div className="text-[10px] opacity-60">quoted {quoted}</div>}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {prices.length > 1 && <div className="mt-1 text-[10px] opacity-60">Lowest in green</div>}
     </div>
   );
 }

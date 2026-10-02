@@ -442,11 +442,20 @@ export interface AnalyticsOverview {
   workspace_items: number;
 }
 
+export interface PriceTrendPrice {
+  local_agent: string | null;
+  price: number | null; // as quoted, in `currency`
+  currency: string | null;
+  price_usd: number; // as quoted when in USD (never LKR / today's rate)
+  price_lkr: number | null;
+}
+
 export interface PriceTrendItem {
   item_id: string;
   item_name: string;
-  points: { tender: string; lowest_lkr: number; lowest_usd: number | null }[];
-  change_pct: number | null;
+  // prices: every price recorded in that tender, lowest first.
+  points: { tender: string; lowest_lkr: number | null; lowest_usd: number; prices: PriceTrendPrice[] }[];
+  change_pct: number | null; // null when priced in only one tender
 }
 
 export interface PriceTrends {

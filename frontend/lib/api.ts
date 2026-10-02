@@ -460,7 +460,7 @@ export const api = {
   winLoss: () => request<OutcomeSummary>("/api/analytics/win-loss"),
   analyticsOverview: () =>
     request<AnalyticsOverview>("/api/analytics/overview"),
-  priceTrends: (minTenders = 2) =>
+  priceTrends: (minTenders = 1) =>
     request<PriceTrends>(`/api/analytics/price-trends?min_tenders=${minTenders}`),
 
   // ---- private files (auth-aware: a bare <a href> can't send the token) ----
