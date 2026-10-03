@@ -9,8 +9,10 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.deps import get_current_user
 from app.models.item import Item
+from app.models.manufacturer import Manufacturer
 from app.models.price import HistoricalPrice, LocalAgent, TenderItem
 from app.models.tender import BidSubmission, BidSubmissionItem, Tender
+from app.models.trader import Trader
 from app.services.analytics_refresh import refresh_item_price_stats
 from app.services.benchmarks import get_price_stats
 from app.services.usd import current_usd_rate
@@ -89,8 +91,10 @@ def price_trends(min_tenders: int = 1, db: Session = Depends(get_db)):
     tenders are left out; items come back in alphabetical order.
     """
     rows = (
-        db.query(HistoricalPrice, LocalAgent)
+        db.query(HistoricalPrice, LocalAgent, Manufacturer, Trader)
         .outerjoin(LocalAgent, LocalAgent.id == HistoricalPrice.local_agent_id)
+        .outerjoin(Manufacturer, Manufacturer.id == HistoricalPrice.manufacturer_id)
+        .outerjoin(Trader, Trader.id == HistoricalPrice.trader_id)
         .filter(
             HistoricalPrice.item_id.isnot(None),
             HistoricalPrice.unit_price_usd.isnot(None),
@@ -102,13 +106,31 @@ def price_trends(min_tenders: int = 1, db: Session = Depends(get_db)):
 
     per_item: dict = defaultdict(lambda: defaultdict(list))  # item -> tender ref -> prices
     refs_present: set = set()
-    for r, agent in rows:
+    for r, agent, mfr, trader in rows:
         ref = tenders.get(r.tender_id)
         if not ref:
             continue
+
+        agent_name = (agent.name if agent else r.local_agent_raw) or None
+        if agent_name and not agent_name.strip():
+            agent_name = None
+
+        mfr_name = (mfr.name if mfr else r.manufacturer_raw) or None
+        if mfr_name and not mfr_name.strip():
+            mfr_name = None
+
+        trader_name = (trader.company_name if trader else r.trader_raw) or None
+        if trader_name and not trader_name.strip():
+            trader_name = None
+
+        display_name = agent_name or mfr_name or trader_name
+
         per_item[r.item_id][ref].append(
             {
-                "local_agent": agent.name if agent else r.local_agent_raw,
+                "local_agent": agent_name,
+                "manufacturer": mfr_name,
+                "trader": trader_name,
+                "display_name": display_name,
                 "price": float(r.unit_price) if r.unit_price is not None else None,
                 "currency": r.currency,
                 # USD as quoted; LKR as recorded, for reference.

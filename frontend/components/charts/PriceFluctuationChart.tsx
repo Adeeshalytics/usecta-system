@@ -200,9 +200,17 @@ function PricesCard({
             const shown = ccy === "USD" ? p.price_usd : p.price_lkr;
             // Quoted in another currency: show the original too.
             const quoted = p.price != null && p.currency && p.currency !== ccy ? formatMoney(p.price, p.currency) : null;
+            const displayName =
+              p.display_name?.trim() ||
+              p.local_agent?.trim() ||
+              p.manufacturer?.trim() ||
+              p.trader?.trim() ||
+              "Unknown";
             return (
               <tr key={i} className={i === 0 ? "text-success" : undefined}>
-                <td className="pr-3 py-0.5 truncate max-w-[170px]">{p.local_agent ?? "Unknown"}</td>
+                <td className="pr-3 py-0.5 truncate max-w-[170px]" title={displayName}>
+                  {displayName}
+                </td>
                 <td className="py-0.5 text-right mono whitespace-nowrap">
                   {shown != null ? fmt(shown) : "—"}
                   {quoted && <div className="text-[10px] opacity-60">quoted {quoted}</div>}

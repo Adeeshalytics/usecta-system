@@ -444,6 +444,9 @@ export interface AnalyticsOverview {
 
 export interface PriceTrendPrice {
   local_agent: string | null;
+  manufacturer?: string | null;
+  trader?: string | null;
+  display_name?: string | null;
   price: number | null; // as quoted, in `currency`
   currency: string | null;
   price_usd: number; // as quoted when in USD (never LKR / today's rate)
