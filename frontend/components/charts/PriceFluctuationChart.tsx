@@ -201,10 +201,9 @@ function PricesCard({
             // Quoted in another currency: show the original too.
             const quoted = p.price != null && p.currency && p.currency !== ccy ? formatMoney(p.price, p.currency) : null;
             const displayName =
-              p.display_name?.trim() ||
-              p.local_agent?.trim() ||
               p.manufacturer?.trim() ||
               p.trader?.trim() ||
+              p.local_agent?.trim() ||
               "Unknown";
             return (
               <tr key={i} className={i === 0 ? "text-success" : undefined}>

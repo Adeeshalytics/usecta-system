@@ -123,7 +123,7 @@ def price_trends(min_tenders: int = 1, db: Session = Depends(get_db)):
         if trader_name and not trader_name.strip():
             trader_name = None
 
-        display_name = agent_name or mfr_name or trader_name
+        display_name = mfr_name or trader_name or agent_name
 
         per_item[r.item_id][ref].append(
             {

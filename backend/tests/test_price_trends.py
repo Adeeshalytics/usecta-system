@@ -26,8 +26,9 @@ def env():
     # Named so that "B" sorts before "Z" although "Z" was created first.
     two = Item(canonical_name=f"_Test trend Z {tag}")
     one = Item(canonical_name=f"_Test trend B {tag}")
-    t1 = Tender(reference=f"_TEST/01/{tag}", status="closed", closing_date=now_local() - timedelta(days=200))
-    t2 = Tender(reference=f"_TEST/02/{tag}", status="closed", closing_date=now_local() - timedelta(days=50))
+    # Keep the year numeric so the production reference parser orders 01 before 02.
+    t1 = Tender(reference=f"_TEST/01/2026-{tag}", status="closed", closing_date=now_local() - timedelta(days=200))
+    t2 = Tender(reference=f"_TEST/02/2026-{tag}", status="closed", closing_date=now_local() - timedelta(days=50))
     db.add_all([two, one, t1, t2])
     db.flush()
     rows = (
@@ -85,15 +86,15 @@ def test_price_trends_fallback():
     tender = Tender(reference=f"_TEST/FB/{tag}", status="closed", closing_date=now_local())
     db.add_all([item, tender])
     db.flush()
-    # 1. Local agent present
+    # 1. All present -> manufacturer
     hp1 = HistoricalPrice(tender_id=tender.id, item_id=item.id, unit_price=10.0, currency="USD",
                           unit_price_usd=10.0, local_agent_raw="Agent A", manufacturer_raw="Mfr A", trader_raw="Trader A")
-    # 2. Local agent missing -> manufacturer
+    # 2. Manufacturer blank -> supplier, even when the local agent is present
     hp2 = HistoricalPrice(tender_id=tender.id, item_id=item.id, unit_price=20.0, currency="USD",
-                          unit_price_usd=20.0, local_agent_raw="", manufacturer_raw="Mfr B", trader_raw="Trader B")
-    # 3. Local agent & manufacturer missing -> trader
+                          unit_price_usd=20.0, local_agent_raw="Agent B", manufacturer_raw="  ", trader_raw="Trader B")
+    # 3. Manufacturer & supplier blank -> local agent
     hp3 = HistoricalPrice(tender_id=tender.id, item_id=item.id, unit_price=30.0, currency="USD",
-                          unit_price_usd=30.0, local_agent_raw="", manufacturer_raw="", trader_raw="Trader C")
+                          unit_price_usd=30.0, local_agent_raw="Agent C", manufacturer_raw="", trader_raw="  ")
     # 4. None present -> None
     hp4 = HistoricalPrice(tender_id=tender.id, item_id=item.id, unit_price=40.0, currency="USD",
                           unit_price_usd=40.0)
@@ -104,9 +105,9 @@ def test_price_trends_fallback():
         items = client.get("/api/analytics/price-trends", headers={"Authorization": f"Bearer {token}"}).json()["items"]
         trend = next(i for i in items if i["item_id"] == str(item.id))
         prices = trend["points"][0]["prices"]
-        assert prices[0]["display_name"] == "Agent A"
-        assert prices[1]["display_name"] == "Mfr B"
-        assert prices[2]["display_name"] == "Trader C"
+        assert prices[0]["display_name"] == "Mfr A"
+        assert prices[1]["display_name"] == "Trader B"
+        assert prices[2]["display_name"] == "Agent C"
         assert prices[3]["display_name"] is None
     finally:
         db.rollback()
