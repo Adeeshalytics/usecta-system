@@ -10,6 +10,7 @@ import {
   Building2,
   Inbox,
   BarChart3,
+  Ship,
   Settings,
   Calculator,
   ShoppingCart,
@@ -39,6 +40,7 @@ const NAV: {
   { href: "/supplier-portal", label: "Supplier Portal", icon: Inbox },
   { href: "/buyer-requests", label: "Buyer Requests", icon: ShoppingCart },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
+  { href: "/trade-insights", label: "Trade Insights", icon: Ship },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 

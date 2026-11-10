@@ -26,6 +26,7 @@ from app.routers import (
     portal_auth,
     submissions,
     tenders,
+    trade,
     traders,
     workspace,
 )
@@ -72,6 +73,7 @@ _STAFF_ROUTERS = (
     traders,
     exchange,
     analytics,
+    trade,
     manufacturers,
     companies,
     documents,
