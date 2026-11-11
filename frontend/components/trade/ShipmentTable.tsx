@@ -95,6 +95,9 @@ export default function ShipmentTable({ shipments }: { shipments: Shipment[] }) 
                         return (
                           <td key={key} className="px-4 py-3 text-right whitespace-nowrap tabular-nums">
                             {value == null ? "—" : <>{formatNumber.format(Number(value))} <span className="text-xs text-muted">{unit}</span></>}
+                            {key === "value_usd" && value != null && row.value_basis && (
+                              <span className="block text-xs text-muted">{row.value_basis}</span>
+                            )}
                           </td>
                         );
                       }

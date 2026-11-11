@@ -164,6 +164,11 @@ export default function TradeInsightsPage() {
             </div>
           </section>
 
+          {filtered.some((row) => row.value_basis === "CIF") && (
+            <p className="text-xs text-muted">
+              Value totals and rankings use amounts as reported, including CIF values where marked.
+            </p>
+          )}
           <section className="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Filtered overview">
             {[
               ["Shipment records", filtered.length.toLocaleString()],

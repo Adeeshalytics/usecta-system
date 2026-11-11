@@ -46,6 +46,7 @@ COLUMNS = {
 AMOUNTS = {
     "std_quantity", "std_rate_usd", "quantity", "rate_usd", "value_usd",
     "fob_lkr", "value_fc", "net_weight", "gross_weight",
+    "cif_lkr",
 }
 REQUIRED_COLUMNS = {"date", "hs_code", "product", "buyer", "supplier", "value_usd"}
 
@@ -84,7 +85,8 @@ def _field(key: str, value) -> str | None:
                 raise InvalidOperation
             return "0" if number == 0 else format(number.normalize(), "f")
         except InvalidOperation:
-            raise ValueError(f"{COLUMNS[key]} has an invalid number") from None
+            label = COLUMNS.get(key, "CIF Value LKR")
+            raise ValueError(f"{label} has an invalid number") from None
     return text
 
 
@@ -108,7 +110,9 @@ def parse_workbook(filename: str, content: bytes) -> Workbook:
                 raise HTTPException(422, f"{filename} needs a Shipments worksheet")
             sheet.reset_dimensions()
             headers = {label.casefold(): key for key, label in COLUMNS.items()}
+            headers.update({"cif value lkr": "cif_lkr"})
             positions = None
+            cif = False
             seen = Counter()
             for line, cells in enumerate(sheet.iter_rows(max_col=80, values_only=True), start=1):
                 if line > MAX_ROWS + 20:
@@ -120,8 +124,17 @@ def parse_workbook(filename: str, content: bytes) -> Workbook:
                         headers[label]: i for i, cell in enumerate(cells)
                         if (label := _text(cell).casefold()) in headers
                     }
+                    if "value_usd" not in candidates:
+                        labels = {_text(cell).casefold(): i for i, cell in enumerate(cells)}
+                        if "cif value $" in labels:
+                            candidates["value_usd"] = labels["cif value $"]
+                            if "cif value fc" in labels:
+                                candidates["value_fc"] = labels["cif value fc"]
+                            if "currency" in labels:
+                                candidates["currency"] = labels["currency"]
                     if REQUIRED_COLUMNS <= candidates.keys():
                         positions = candidates
+                        cif = _text(cells[positions["value_usd"]]).casefold() == "cif value $"
                     elif line >= 20:
                         break
                     continue
@@ -129,6 +142,9 @@ def parse_workbook(filename: str, content: bytes) -> Workbook:
                     continue
                 try:
                     fields = {key: _field(key, cells[positions[key]]) if key in positions else None for key in COLUMNS}
+                    if cif:
+                        fields["value_basis"] = "CIF"
+                        fields["cif_lkr"] = _field("cif_lkr", cells[positions["cif_lkr"]]) if "cif_lkr" in positions else None
                 except ValueError as exc:
                     result.issue_count += 1
                     if len(result.issues) < 25:

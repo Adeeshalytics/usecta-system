@@ -17,6 +17,8 @@ export type Shipment = {
   std_rate_usd: string | null;
   value_usd: string | null;
   fob_lkr: string | null;
+  cif_lkr?: string | null;
+  value_basis?: "CIF";
   value_fc: string | null;
   currency: string | null;
   net_weight: string | null;
