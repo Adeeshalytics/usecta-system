@@ -22,6 +22,30 @@ const shortDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZo
 const monthLabel = new Intl.DateTimeFormat("en-GB", { month: "short", year: "2-digit", timeZone: "UTC" });
 const groupKey = (value: string | null) => value?.toLowerCase() ?? "";
 
+function rankProducts(shipments: Shipment[]) {
+  const products = new Map<string, {
+    key: string; name: string; hsCode: string | null; count: number; value: number | null;
+  }>();
+  for (const row of shipments) {
+    const name = row.product.replace(/\s+/g, " ").replace(/[,;]+$/, "").trim() || row.product;
+    const key = JSON.stringify([row.hs_code, groupKey(name)]);
+    let product = products.get(key);
+    if (!product) {
+      product = { key, name, hsCode: row.hs_code, count: 0, value: null };
+      products.set(key, product);
+    }
+    product.count += 1;
+    if (row.value_usd !== null) product.value = (product.value ?? 0) + Number(row.value_usd);
+  }
+  return [...products.values()].sort((a, b) =>
+    Number(a.value === null) - Number(b.value === null)
+    || (b.value ?? 0) - (a.value ?? 0)
+    || b.count - a.count
+    || a.name.localeCompare(b.name)
+    || (a.hsCode ?? "").localeCompare(b.hsCode ?? ""),
+  ).slice(0, 10);
+}
+
 function summarize(shipments: Shipment[], group: Group) {
   const months = new Map<string, number>();
   const rankings = new Map<string, { name: string; value: number }>();
@@ -104,6 +128,9 @@ export default function TradeInsightsPage() {
     });
   }, [shipments, filters]);
   const summary = useMemo(() => summarize(filtered, group), [filtered, group]);
+  const selectedParty = filters.buyer && !filters.supplier ? "buyer"
+    : filters.supplier && !filters.buyer ? "supplier" : null;
+  const topProducts = useMemo(() => selectedParty ? rankProducts(filtered) : [], [filtered, selectedParty]);
 
   function changeFilter(key: keyof typeof filters, value: string) {
     setFilters((current) => ({ ...current, [key]: value }));
@@ -219,6 +246,37 @@ export default function TradeInsightsPage() {
                 </ul>
               </section>
             </div>
+          )}
+          {selectedParty && (
+            <section className="card p-4" aria-labelledby="top-trade-products">
+              <h2 id="top-trade-products" className="text-sm font-semibold">
+                {selectedParty === "buyer" ? "Top imported items" : "Top exported items"}
+              </h2>
+              <p className="text-xs text-muted mt-1">
+                Ranked by total reported USD value. Items are grouped by shipment description and HS code.
+              </p>
+              {topProducts.length === 0 ? (
+                <p className="text-sm text-muted mt-3">No items match these filters.</p>
+              ) : (
+                <ol className="list-decimal pl-6 mt-3 divide-y divide-border">
+                  {topProducts.map((item) => (
+                    <li key={item.key} className="pl-1 py-2 text-sm marker:text-muted">
+                      <div className="flex justify-between gap-4">
+                        <div className="min-w-0">
+                          <p className="break-words">{item.name}</p>
+                          <p className="text-xs text-muted mt-1">
+                            {item.hsCode && `HS ${item.hsCode} · `}{item.count} {item.count === 1 ? "record" : "records"}
+                          </p>
+                        </div>
+                        <span className="whitespace-nowrap tabular-nums">
+                          {item.value === null ? "—" : usd.format(item.value)}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
           )}
           <ShipmentTable shipments={filtered} />
         </>
