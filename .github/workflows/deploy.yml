@@ -49,5 +49,10 @@ jobs:
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          # The key is restricted to running deploy/deploy.sh on the server.
-          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ServerAliveInterval=30 "ubuntu@$HOST"
+          # Name the script: a key without the command="..." restriction would otherwise just
+          # log in and exit "successfully". A restricted key ignores this and runs the same script.
+          set -o pipefail
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ServerAliveInterval=30 "ubuntu@$HOST" \
+            'bash ~/usecta-app/deploy/deploy.sh' | tee deploy.log
+          # deploy.sh prints this only once the updated site answers.
+          grep -q '^==> Live:' deploy.log || { echo "::error::deploy.sh did not finish"; exit 1; }
