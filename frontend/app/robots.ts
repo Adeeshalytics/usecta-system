@@ -10,9 +10,23 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       // Exact paths: a bare "/buyer" would also match the staff page /buyer-requests
       // (and "/supplier" the staff page /supplier-portal).
-      allow: ["/supplier$", "/supplier/", "/buyer$", "/buyer/"],
+      allow: [
+        "/supplier$",
+        "/supplier/",
+        "/buyer$",
+        "/buyer/",
+        // Homepage only: it is marked noindex, which Google can only see if it may open it.
+        // Google also needs it, and the icons, to show our icon in search results.
+        "/$",
+        "/favicon.ico",
+        "/icon.png",
+        "/apple-icon.png",
+        // Styles, scripts and logo the public pages need to display properly.
+        "/_next/static/",
+        "/usecta-logo.png",
+      ],
       disallow: [
-        "/", // everything else: the staff app (including the homepage, which opens it)
+        "/", // everything else: the staff app
         "/supplier/tenders",
         "/supplier/offers",
         "/supplier/profile",
