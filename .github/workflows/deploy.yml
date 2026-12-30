@@ -1,4 +1,6 @@
-# Push to main -> quick checks -> the server pulls and restarts (deploy/deploy.sh).
+# Push to main -> quick checks -> GitHub builds both images and stores them (ghcr.io)
+# -> the server downloads them and restarts (deploy/deploy.sh). The server builds nothing.
+# On any other branch, "Run workflow" checks and builds only: the live site is not touched.
 # Secrets (repo Settings -> Secrets and variables -> Actions):
 #   DEPLOY_HOST         server IP
 #   DEPLOY_SSH_KEY      private key whose public half is in the server's authorized_keys
@@ -9,13 +11,21 @@ on:
   push:
     branches: [main]
   workflow_dispatch: # "Run workflow" button to redeploy by hand
+    inputs:
+      version:
+        description: "To go back: the full commit id of an earlier version. Blank = build the latest."
+        required: false
 
 concurrency:
-  group: deploy-production
+  group: deploy-${{ github.ref }}
   cancel-in-progress: false # never interrupt a deploy half-way
+
+permissions:
+  contents: read
 
 jobs:
   check:
+    if: ${{ !inputs.version }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -35,24 +45,65 @@ jobs:
         working-directory: backend
         run: python -m compileall -q app
 
-  deploy:
+  build:
     needs: check
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - { app: backend, dockerfile: Dockerfile }
+          - { app: frontend, dockerfile: Dockerfile.prod }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.app }}
+          file: ${{ matrix.app }}/${{ matrix.dockerfile }}
+          platforms: linux/amd64 # the server's processor type
+          push: true
+          provenance: false
+          tags: ghcr.io/adeeshalytics/usecta-${{ matrix.app }}:${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,scope=${{ matrix.app }},mode=max
+
+  deploy:
+    needs: [check, build]
+    # Going back to an earlier version skips the check and the build.
+    if: ${{ github.ref == 'refs/heads/main' && !cancelled() && !failure() }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
     steps:
       - name: Deploy on the server
         env:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
           HOST: ${{ secrets.DEPLOY_HOST }}
+          VERSION: ${{ inputs.version || github.sha }}
+          TOKEN: ${{ github.token }} # only reads this repo; ends with this job
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           # Name the script: a key without the command="..." restriction would otherwise just
           # log in and exit "successfully". A restricted key ignores this and runs the same script.
+          # The version and token go in on stdin, so they never show in a command line.
           set -o pipefail
-          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ServerAliveInterval=30 "ubuntu@$HOST" \
-            'bash ~/usecta-app/deploy/deploy.sh' | tee deploy.log
+          printf '%s\n%s\n' "$VERSION" "$TOKEN" |
+            ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ServerAliveInterval=30 "ubuntu@$HOST" \
+              'bash ~/usecta-app/deploy/deploy.sh' | tee deploy.log
           # deploy.sh prints this only once the updated site answers.
           grep -q '^==> Live:' deploy.log || { echo "::error::deploy.sh did not finish"; exit 1; }

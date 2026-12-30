@@ -151,9 +151,21 @@ doesn't mean lost data.
 ## Updating to a new version
 
 **Automatic:** every push to `main` runs `.github/workflows/deploy.yml`: quick checks, then
-GitHub connects to the server and runs `deploy/deploy.sh` (git pull, rebuild, restart, health
-check). Progress is under the repo's **Actions** tab. A failed build leaves the running site as
-it was. Database changes are applied automatically when the backend starts.
+GitHub builds the backend and frontend images and stores them on ghcr.io, tagged with the commit
+id. Then it connects to the server and runs `deploy/deploy.sh` (git pull, download the images,
+restart what changed, health check). The server builds nothing. Progress is under the repo's
+**Actions** tab. If a build or download fails, the running site stays as it was. Database changes
+are applied automatically when the backend starts.
+
+The server downloads with a token that GitHub creates for each update and that ends with it, so
+no registry password is stored.
+
+**Try a change without touching the live site:** Actions → Deploy → **Run workflow**, and pick a
+branch other than `main`. It checks and builds only.
+
+**Go back to an earlier version:** Actions → Deploy → **Run workflow** on `main`, with the full
+commit id of a version GitHub has built. Don't go back past a database change (a new file in
+`backend/app/alembic/versions`): the older backend would not start.
 
 One-time setup:
 
@@ -169,7 +181,8 @@ One-time setup:
 3. Delete the private key from the server: `rm ~/ci_deploy_key ~/ci_deploy_key.pub`.
 4. Test: repo → Actions → Deploy → **Run workflow**.
 
-**By hand** (same thing): `bash deploy/deploy.sh` in the repo folder on the server.
+**By hand, if GitHub can't build:** `bash deploy/deploy.sh` in the repo folder on the server. This
+builds on the server itself, which takes about 20 minutes and slows the portal meanwhile.
 
 ## Ask assistant (Gemini key)
 

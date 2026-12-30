@@ -1,4 +1,5 @@
-# Production stack for one server (Oracle Cloud VM):
+# Production stack for one server (Oracle Cloud VM). Updates: deploy/deploy.sh, which
+# downloads the images GitHub built and gives them the names below. To build here instead:
 #   docker compose -f docker-compose.prod.yml up -d --build
 # Settings and secrets come from ./.env on the server (see deploy/.env.example).
 name: usecta-prod
@@ -28,6 +29,7 @@ services:
     logging: *logging
 
   backend:
+    image: usecta-prod-backend
     build: ./backend
     restart: unless-stopped
     # Migrations run on every start; --proxy-headers gives the real client IP
@@ -50,6 +52,7 @@ services:
     logging: *logging
 
   frontend:
+    image: usecta-prod-frontend
     build:
       context: ./frontend
       dockerfile: Dockerfile.prod
