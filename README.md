@@ -84,6 +84,10 @@ each answer come from the database.
   on the device (`frontend/lib/speech.ts`, about 60 MB download the first time); after that, speech goes
   to the browser's online service. The switch is hidden in browsers without on-device recognition.
   It works only while the portal is open in a tab. Conversation rules: `frontend/lib/handsfree.ts`.
+- **Spoken voice**: Google text-to-speech in a calm British style, on the same Gemini key
+  (`backend/app/services/assistant_voice.py`; `ASSISTANT_VOICE` picks another Gemini voice). The words
+  spoken are sent to Google. Without a key, or when the free limit is reached, the browser's best British
+  voice is used instead (most natural in Chrome and Edge).
 - General questions are answered under "General knowledge, not from your records".
 - Tests use a fake network: nothing is sent. `npm test` in `frontend` checks hands-free.
 

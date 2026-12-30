@@ -26,6 +26,17 @@ class AskRequest(BaseModel):
         return self
 
 
+class SpeakRequest(BaseModel):
+    text: str = Field(max_length=2000)
+
+    @field_validator("text")
+    @classmethod
+    def _not_blank(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("Nothing to say")
+        return v
+
+
 class TableRow(BaseModel):
     cells: list[str]
     link: str

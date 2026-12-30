@@ -1,5 +1,7 @@
-// The browser's own speech features (Chrome and Edge). Recognition may be
-// processed online by the browser's maker; nothing is recorded by the portal.
+// Listening uses the browser's own speech recognition (Chrome and Edge), which may
+// be processed online by the browser's maker; nothing is recorded by the portal.
+import { assistantVoice } from "./assistant";
+import { pickVoice, samples, sayable, sentences } from "./voice";
 
 interface RecognitionEvent {
   resultIndex: number;
@@ -144,43 +146,114 @@ export function listenLocally(on: { heard(text: string, partial?: boolean): void
   };
 }
 
-// ---- Speaking
+// ---- Speaking: the portal's natural voice, or the browser's best one without it.
 
-let current: { utterance: SpeechSynthesisUtterance; finish: (blocked: boolean) => void } | null = null;
+let current: { stop(): void } | null = null;
 
 /** Read text aloud. Resolves when finished or stopped; true means the browser
  *  refused because nobody has clicked on the page yet. */
-export function speak(text: string): Promise<boolean> {
+export async function speak(text: string): Promise<boolean> {
   stopSpeaking();
-  if (!canSpeak() || !text.trim()) return Promise.resolve(false);
-  // Say "3 of 2026", not "slash", and full words for currency and weight.
-  const said = text
-    .replace(/\b([A-Z]{2,})\/0*(\d+)\/(\d{4})\b/g, "$1 $2 of $3")
-    .replace(/\bUSD ([\d,.]*\d)/g, "$1 US dollars")
-    .replace(/\bLKR ([\d,.]*\d)/g, "$1 rupees")
-    .replace(/(\d) kg\b/g, "$1 kilograms");
-  return new Promise((resolve) => {
-    const utterance = new SpeechSynthesisUtterance(said);
-    // Some voices never report the end; don't let that freeze a conversation.
-    const giveUp = setTimeout(() => stopSpeaking(), 5000 + said.length * 120);
-    const mine = {
-      utterance, // kept, or Chrome can drop it before it finishes
-      finish: (blocked: boolean) => {
-        clearTimeout(giveUp);
-        if (current === mine) current = null;
-        resolve(blocked);
-      },
-    };
-    current = mine;
-    utterance.lang = english();
-    utterance.onend = () => mine.finish(false);
-    utterance.onerror = (e) => mine.finish(e.error === "not-allowed");
-    window.speechSynthesis.speak(utterance);
-  });
+  const said = sayable(text);
+  if (!said) return false;
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return true;
+  const stopping = new AbortController();
+  const mine = { stop: () => stopping.abort() };
+  current = mine;
+  const spoken = await naturalVoice(said, stopping.signal);
+  const blocked = !spoken && !stopping.signal.aborted && (await browserVoice(said, stopping.signal));
+  if (current === mine) current = null;
+  return blocked;
 }
 
 export function stopSpeaking() {
-  if (!canSpeak()) return;
-  window.speechSynthesis.cancel();
-  current?.finish(false);
+  current?.stop();
+  current = null;
+}
+
+const FIRST_SOUND_MS = 8000; // longer than this and the browser's voice takes over
+
+/** False when there was nothing to play. */
+async function naturalVoice(text: string, stop: AbortSignal): Promise<boolean> {
+  const giveUp = new AbortController();
+  stop.addEventListener("abort", () => giveUp.abort());
+  const late = setTimeout(() => giveUp.abort(), FIRST_SOUND_MS);
+  let sound: AudioContext | undefined;
+  try {
+    const body = await assistantVoice(text, giveUp.signal);
+    if (!body) return false;
+    sound = new AudioContext({ sampleRate: 24000 });
+    const reader = body.getReader();
+    const decode = samples();
+    let until = 0; // when the sound queued so far runs out
+    try {
+      for (let piece = await reader.read(); !piece.done; piece = await reader.read()) {
+        clearTimeout(late);
+        const data = decode(piece.value);
+        if (!data.length) continue;
+        const buffer = sound.createBuffer(1, data.length, 24000);
+        buffer.getChannelData(0).set(data);
+        const source = sound.createBufferSource();
+        source.buffer = buffer;
+        source.connect(sound.destination);
+        // A short lead at the start, or after a gap, keeps it from stuttering.
+        if (until < sound.currentTime) until = sound.currentTime + 0.15;
+        source.start(until);
+        until += buffer.duration;
+      }
+    } catch {
+      // Cut off part-way: finish what has arrived rather than start again.
+    }
+    if (!until) return false;
+    await wait((until - sound.currentTime) * 1000 + 50, stop);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(late);
+    sound?.close();
+  }
+}
+
+const wait = (ms: number, stop: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    if (stop.aborted) return resolve();
+    const timer = setTimeout(resolve, ms);
+    stop.addEventListener("abort", () => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
+
+/** Browsers load their voices in the background; the list can start empty. */
+async function browserVoices(): Promise<SpeechSynthesisVoice[]> {
+  const synth = window.speechSynthesis;
+  for (let tries = 0; tries < 5 && !synth.getVoices().length; tries++) await new Promise((r) => setTimeout(r, 100));
+  return synth.getVoices();
+}
+
+async function browserVoice(text: string, stop: AbortSignal): Promise<boolean> {
+  if (!canSpeak()) return false;
+  const voice = pickVoice(await browserVoices());
+  if (stop.aborted) return false;
+  return new Promise((resolve) => {
+    // One sentence at a time: Chrome cuts off its online voices after about 15 seconds.
+    const parts = sentences(text).map((s) => new SpeechSynthesisUtterance(s));
+    const finish = (blocked: boolean) => {
+      clearTimeout(giveUp);
+      window.speechSynthesis.cancel();
+      parts.length = 0; // held until now, or Chrome can drop them before they finish
+      resolve(blocked);
+    };
+    // Some voices never report the end; don't let that freeze a conversation.
+    const giveUp = setTimeout(() => finish(false), 5000 + text.length * 120);
+    stop.addEventListener("abort", () => finish(false));
+    parts.forEach((part, i) => {
+      part.lang = voice?.lang ?? "en-GB";
+      if (voice) part.voice = voice;
+      if (i === parts.length - 1) part.onend = () => finish(false);
+      part.onerror = (e) => finish(e.error === "not-allowed");
+    });
+    [...parts].forEach((part) => window.speechSynthesis.speak(part));
+  });
 }

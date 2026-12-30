@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     # The key belongs in the server environment only.
     GEMINI_API_KEY: str = ""
     ASSISTANT_MODEL: str = "gemini-helium"  # has a free tier
+    # Spoken replies: any Gemini voice name or voice_... id. Also has a free tier.
+    ASSISTANT_VOICE_MODEL: str = "gemini-3.8-flash-tts"
+    ASSISTANT_VOICE: str = "Charon"
 
     # Supplier portal
     PORTAL_BASE_URL: str = "http://localhost:3001"  # used to build links in emails

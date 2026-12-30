@@ -1,4 +1,4 @@
-import { request } from "./api";
+import { BASE, getToken, request } from "./api";
 
 export interface AssistantTable {
   title: string;
@@ -39,4 +39,16 @@ export function askAssistant(turns: AssistantTurn[]) {
     method: "POST",
     body: JSON.stringify({ messages }),
   });
+}
+
+/** The words as sound, arriving while it is still being made. Null when the
+ *  portal's voice can't be used, so the browser's own voice can step in. */
+export async function assistantVoice(text: string, signal: AbortSignal) {
+  const res = await fetch(`${BASE}/api/assistant/voice`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
+    body: JSON.stringify({ text: text.slice(0, 2000) }),
+    signal,
+  });
+  return res.ok ? res.body : null;
 }
