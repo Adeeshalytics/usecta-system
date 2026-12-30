@@ -9,7 +9,6 @@ from decimal import Decimal, InvalidOperation
 from zipfile import ZipFile
 
 from fastapi import HTTPException
-from openpyxl import load_workbook
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
@@ -91,6 +90,8 @@ def _field(key: str, value) -> str | None:
 
 
 def parse_workbook(filename: str, content: bytes) -> Workbook:
+    from openpyxl import load_workbook  # here, not at start-up: it is about 14 MB per worker
+
     filename = filename.replace("\\", "/").rsplit("/", 1)[-1]
     if not filename.lower().endswith(".xlsx") or len(filename) > 255:
         raise HTTPException(400, "Choose an Excel (.xlsx) file with a name up to 255 characters")

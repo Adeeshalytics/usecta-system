@@ -34,7 +34,7 @@ def list_bids(db: Session = Depends(get_db)):
         .order_by(case((Tender.status == "active", 0), else_=1), Tender.closing_date.desc().nullslast())
         .all()
     )
-    return [svc.summary(db, t) for t in tenders]
+    return svc.summaries(db, tenders)
 
 
 @router.get("/{tender_id}", response_model=BidSheet)

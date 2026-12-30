@@ -9,6 +9,7 @@ offer / quote or types a price. Bids are compared with the lowest bid in the
 most recent earlier SPMC tender.
 """
 import math
+from dataclasses import dataclass
 
 from sqlalchemy.orm import Session
 
@@ -95,23 +96,45 @@ def _lowest_ref(d: dict | None, price_key: str) -> LowestRef | None:
                      local_agent_name=d.get("local_agent_name"))
 
 
-def build_sheet(db: Session, tender: Tender) -> BidSheet:
-    items = (
+@dataclass
+class _Priced:
+    """The items of one or more tenders, and what their bid prices are made of."""
+    items: dict  # tender id -> [(tender item, master item)]
+    bids: dict
+    options: dict
+    selected: set
+    rates: dict
+
+
+def _priced(db: Session, tenders: list[Tender]) -> _Priced:
+    items: dict = {t.id: [] for t in tenders}
+    for ti, item in (
         db.query(TenderItem, Item)
         .outerjoin(Item, Item.id == TenderItem.item_id)
-        .filter(TenderItem.tender_id == tender.id)
+        .filter(TenderItem.tender_id.in_(items))
         .order_by(TenderItem.item_number.asc().nullslast(), TenderItem.created_at)
-        .all()
+    ):
+        items[ti.tender_id].append((ti, item))
+    ids = [ti.id for rows in items.values() for ti, _ in rows]
+    return _Priced(
+        items=items,
+        bids={b.tender_item_id: b for b in db.query(ItemBid).filter(ItemBid.tender_item_id.in_(ids))} if ids else {},
+        options=_options(db, ids),
+        selected={q.id for q in db.query(TraderQuote.id).filter(
+            TraderQuote.tender_item_id.in_(ids), TraderQuote.selected.is_(True))} if ids else set(),
+        rates=latest_rates(db),
     )
-    ids = [ti.id for ti, _ in items]
-    bids = {b.tender_item_id: b for b in db.query(ItemBid).filter(ItemBid.tender_item_id.in_(ids))} if ids else {}
-    options = _options(db, ids)
-    selected = {q.id for q in db.query(TraderQuote.id).filter(
-        TraderQuote.tender_item_id.in_(ids), TraderQuote.selected.is_(True))} if ids else set()
-    master_ids = [ti.item_id for ti, _ in items if ti.item_id]
-    stats = get_price_stats_bulk(db, master_ids)
-    previous = previous_tender_lowest(db, tender, master_ids)
-    rates = latest_rates(db)
+
+
+def build_sheet(db: Session, tender: Tender) -> BidSheet:
+    data = _priced(db, [tender])
+    master_ids = [ti.item_id for ti, _ in data.items[tender.id] if ti.item_id]
+    return _sheet(tender, data, get_price_stats_bulk(db, master_ids), previous_tender_lowest(db, tender, master_ids))
+
+
+def _sheet(tender: Tender, data: _Priced, stats: dict, previous: dict) -> BidSheet:
+    items, bids, options, selected, rates = (
+        data.items[tender.id], data.bids, data.options, data.selected, data.rates)
     default_margin = _f(tender.default_margin_pct)
     has_bonds = (tender.tender_type or "spmc") == "spmc"  # private tenders have no bid bonds
 
@@ -190,6 +213,8 @@ def build_sheet(db: Session, tender: Tender) -> BidSheet:
     )
 
 
-def summary(db: Session, tender: Tender) -> BidTenderSummary:
-    s = build_sheet(db, tender)
-    return BidTenderSummary(**s.model_dump(exclude={"rates", "rows"}))
+def summaries(db: Session, tenders: list[Tender]) -> list[BidTenderSummary]:
+    """The totals of every tender, loaded together. Past prices are left out: they
+    only fill the comparison columns of a sheet, never its totals."""
+    data = _priced(db, tenders)
+    return [BidTenderSummary(**_sheet(t, data, {}, {}).model_dump(exclude={"rates", "rows"})) for t in tenders]

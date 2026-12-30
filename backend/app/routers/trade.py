@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -11,22 +12,19 @@ router = APIRouter(prefix="/api/trade-insights", tags=["trade-insights"])
 
 
 @router.get("")
-def list_shipments(response: Response, db: Session = Depends(get_db)):
-    response.headers["Cache-Control"] = "no-store"
+def list_shipments(db: Session = Depends(get_db)):
     records = {}
     sources = db.execute(
-        select(TradeSourceRow, TradeImport.filename)
+        select(TradeSourceRow.record_key, TradeSourceRow.fields, TradeSourceRow.row_number, TradeImport.filename)
         .join(TradeImport, TradeSourceRow.import_digest == TradeImport.digest)
         .order_by(TradeImport.filename, TradeSourceRow.import_digest, TradeSourceRow.row_number)
     )
-    for row, filename in sources:
-        if row.record_key not in records:
-            records[row.record_key] = {"id": row.record_key, **row.fields, "sources": []}
-        records[row.record_key]["sources"].append({
-            "filename": filename,
-            "row": row.row_number,
-        })
-    return list(records.values())
+    for key, fields, row_number, filename in sources:
+        if key not in records:
+            records[key] = {"id": key, **fields, "sources": []}
+        records[key]["sources"].append({"filename": filename, "row": row_number})
+    # Already plain JSON values: sent as they are, without FastAPI's slow per-value conversion.
+    return JSONResponse(list(records.values()), headers={"Cache-Control": "no-store"})
 
 
 def _workbooks(files: list[UploadFile]) -> list[trade_import.Workbook]:

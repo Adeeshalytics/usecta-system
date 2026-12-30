@@ -3,6 +3,7 @@ from collections import defaultdict
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import JSONResponse
 from sqlalchemy import Integer, cast, func
 from sqlalchemy.orm import Session
 
@@ -91,7 +92,12 @@ def price_trends(min_tenders: int = 1, db: Session = Depends(get_db)):
     tenders are left out; items come back in alphabetical order.
     """
     rows = (
-        db.query(HistoricalPrice, LocalAgent, Manufacturer, Trader)
+        db.query(
+            HistoricalPrice.item_id, HistoricalPrice.tender_id, HistoricalPrice.unit_price, HistoricalPrice.currency,
+            HistoricalPrice.unit_price_usd, HistoricalPrice.unit_price_lkr, HistoricalPrice.local_agent_raw,
+            HistoricalPrice.manufacturer_raw, HistoricalPrice.trader_raw,
+            LocalAgent.name.label("agent"), Manufacturer.name.label("manufacturer"), Trader.company_name.label("trader"),
+        )
         .outerjoin(LocalAgent, LocalAgent.id == HistoricalPrice.local_agent_id)
         .outerjoin(Manufacturer, Manufacturer.id == HistoricalPrice.manufacturer_id)
         .outerjoin(Trader, Trader.id == HistoricalPrice.trader_id)
@@ -101,25 +107,25 @@ def price_trends(min_tenders: int = 1, db: Session = Depends(get_db)):
         )
         .all()
     )
-    tenders = {t.id: t.reference for t in db.query(Tender).all()}
-    items = {i.id: i.canonical_name for i in db.query(Item).all()}
+    tenders = dict(db.query(Tender.id, Tender.reference).tuples())
+    items = dict(db.query(Item.id, Item.canonical_name).tuples())
 
     per_item: dict = defaultdict(lambda: defaultdict(list))  # item -> tender ref -> prices
     refs_present: set = set()
-    for r, agent, mfr, trader in rows:
+    for r in rows:
         ref = tenders.get(r.tender_id)
         if not ref:
             continue
 
-        agent_name = (agent.name if agent else r.local_agent_raw) or None
+        agent_name = r.agent or r.local_agent_raw or None
         if agent_name and not agent_name.strip():
             agent_name = None
 
-        mfr_name = (mfr.name if mfr else r.manufacturer_raw) or None
+        mfr_name = r.manufacturer or r.manufacturer_raw or None
         if mfr_name and not mfr_name.strip():
             mfr_name = None
 
-        trader_name = (trader.company_name if trader else r.trader_raw) or None
+        trader_name = r.trader or r.trader_raw or None
         if trader_name and not trader_name.strip():
             trader_name = None
 
@@ -170,7 +176,8 @@ def price_trends(min_tenders: int = 1, db: Session = Depends(get_db)):
             }
         )
     out.sort(key=lambda x: x["item_name"].casefold())
-    return {"tenders": ordered_refs, "items": out, "usd_rate": current_usd_rate(db)}
+    # Already plain JSON values: sent as they are, without FastAPI's slow per-value conversion.
+    return JSONResponse({"tenders": ordered_refs, "items": out, "usd_rate": current_usd_rate(db)})
 
 
 @router.get("/win-loss")
