@@ -2,7 +2,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
-from app.core.security import decode_token
+from app.core.security import decode_token, password_mark
 from app.database import get_db
 from app.models.supplier import Supplier
 from app.models.user import STAFF_ROLES, SUPPLIER_ROLE, User
@@ -28,6 +28,9 @@ def get_current_user(
         raise _credentials_exc
     user = db.query(User).filter(User.id == user_id).first()
     if not user or not user.is_active:
+        raise _credentials_exc
+    # Sign-ins from before marks were added have none; they run out within a day.
+    if "pw" in payload and payload["pw"] != password_mark(user.password_hash):
         raise _credentials_exc
     return user
 

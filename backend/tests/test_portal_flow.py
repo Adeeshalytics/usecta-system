@@ -432,7 +432,11 @@ def test_no_email_verification_and_password_reset(env):
     db.commit()
     assert client.post("/api/portal/auth/reset-password",
                        json={"token": raw, "password": "a-new-password-9"}).status_code == 200
-    assert client.post("/api/auth/login", data={"username": env["emails"][1], "password": "a-new-password-9"}).status_code == 200
+    # The reset ends sign-ins made with the old password.
+    assert client.get("/api/portal/me", headers=h(env["b"])).status_code == 401
+    r = client.post("/api/auth/login", data={"username": env["emails"][1], "password": "a-new-password-9"})
+    assert r.status_code == 200
+    env["b"] = r.json()["access_token"]
     assert client.post("/api/auth/login", data={"username": env["emails"][1], "password": "correct-horse-1"}).status_code == 401
     db.close()
 

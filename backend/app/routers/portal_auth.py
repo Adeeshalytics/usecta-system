@@ -5,7 +5,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core import ratelimit
-from app.core.security import create_access_token, create_refresh_token, hash_password
+from app.core.security import hash_password, sign_in_tokens
 from app.database import get_db
 from app.models.supplier import Supplier
 from app.models.user import SUPPLIER_ROLE, User
@@ -54,11 +54,7 @@ def register(body: SupplierRegister, db: Session = Depends(get_db)):
     offers_svc.notify_staff(db, f"New supplier registered: {supplier.name}",
                             f"{supplier.country} · {body.business_type}", "/supplier-portal/suppliers")
     db.commit()
-    sub = str(user.id)
-    return Token(
-        access_token=create_access_token(sub, {"role": user.role}),
-        refresh_token=create_refresh_token(sub),
-    )
+    return Token(**sign_in_tokens(user))
 
 
 @router.post("/verify-email", dependencies=[Depends(ratelimit.limit("verify", 20, 3600))])

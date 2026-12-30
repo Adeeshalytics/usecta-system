@@ -13,6 +13,11 @@ class RefreshRequest(BaseModel):
     refresh_token: str
 
 
+class ChangePassword(BaseModel):
+    current_password: str = Field(min_length=1, max_length=200)
+    new_password: str = Field(min_length=12, max_length=200)
+
+
 class UserBase(BaseModel):
     name: str
     email: EmailStr

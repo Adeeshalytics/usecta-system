@@ -104,7 +104,9 @@ export async function request<T>(
 
   const res = await fetch(`${BASE}${path}`, { ...options, headers });
 
-  if (res.status === 401 && typeof window !== "undefined") {
+  // A late answer to a request made before a password change must not sign out
+  // the new sign-in, so only the sign-in that was refused is cleared.
+  if (res.status === 401 && typeof window !== "undefined" && token === getToken()) {
     clearTokens();
     // Supplier-portal pages have their own sign-in page.
     const path = window.location.pathname;
@@ -167,6 +169,13 @@ export const api = {
     return data;
   },
   me: () => request<User>("/api/auth/me"),
+  async changePassword(current: string, next: string) {
+    const t = await request<{ access_token: string; refresh_token: string }>("/api/auth/change-password", {
+      method: "POST",
+      body: JSON.stringify({ current_password: current, new_password: next }),
+    });
+    setTokens(t.access_token, t.refresh_token);
+  },
 
   // ---- tenders ----
   listTenders: (status?: string) =>

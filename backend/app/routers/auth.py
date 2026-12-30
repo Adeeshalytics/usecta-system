@@ -5,16 +5,16 @@ from sqlalchemy.orm import Session
 
 from app.core import ratelimit
 from app.core.security import (
-    create_access_token,
-    create_refresh_token,
     decode_token,
     hash_password,
+    password_mark,
+    sign_in_tokens,
     verify_password,
 )
 from app.database import get_db
-from app.deps import get_current_user, require_admin
+from app.deps import get_current_user, require_admin, require_staff
 from app.models.user import STAFF_ROLES, User
-from app.schemas.auth import RefreshRequest, Token, UserCreate, UserOut
+from app.schemas.auth import ChangePassword, RefreshRequest, Token, UserCreate, UserOut
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -35,11 +35,7 @@ def login(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="This account is disabled"
         )
-    sub = str(user.id)
-    return Token(
-        access_token=create_access_token(sub, {"role": user.role}),
-        refresh_token=create_refresh_token(sub),
-    )
+    return Token(**sign_in_tokens(user))
 
 
 @router.post("/refresh", response_model=Token)
@@ -50,20 +46,33 @@ def refresh(body: RefreshRequest, db: Session = Depends(get_db)):
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token"
         )
     user = db.query(User).filter(User.id == payload.get("sub")).first()
-    if not user or not user.is_active:
+    if not user or not user.is_active or payload.get("pw") != password_mark(user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token"
         )
-    sub = str(user.id)
-    return Token(
-        access_token=create_access_token(sub, {"role": user.role}),
-        refresh_token=create_refresh_token(sub),
-    )
+    return Token(**sign_in_tokens(user))
 
 
 @router.get("/me", response_model=UserOut)
 def me(user: User = Depends(get_current_user)):
     return user
+
+
+@router.post("/change-password", response_model=Token)
+def change_password(
+    body: ChangePassword, db: Session = Depends(get_db), user: User = Depends(require_staff)
+):
+    """Signs out every other device; the answer is a fresh sign-in for this one."""
+    ratelimit.check("change-password", str(user.id), 10, 900,
+                    "Too many attempts. Please wait a few minutes.")
+    # 400, not 401: the portal takes a 401 as "signed out".
+    if not verify_password(body.current_password, user.password_hash):
+        raise HTTPException(status_code=400, detail="Your current password is not right")
+    if body.new_password == body.current_password:
+        raise HTTPException(status_code=400, detail="Choose a password different from your current one")
+    user.password_hash = hash_password(body.new_password)
+    db.commit()
+    return Token(**sign_in_tokens(user))
 
 
 @router.get("/users", response_model=list[UserOut])

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Plus, RefreshCw } from "lucide-react";
 import { api } from "@/lib/api";
+import ChangePassword from "@/components/ChangePassword";
 import type { ExchangeRate, NotificationPrefs } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
 
@@ -132,10 +133,12 @@ export default function SettingsPage() {
       <div>
         <h1 className="text-lg font-semibold text-primary">Settings</h1>
         <p className="text-sm text-muted">
-          Exchange rates power all LKR conversions. Toggle which alerts you
-          receive below.
+          Your password, the exchange rates behind all LKR conversions, and
+          which alerts you receive.
         </p>
       </div>
+
+      <ChangePassword />
 
       <div className="card">
         <div className="px-5 py-3 border-b border-border flex flex-wrap items-start justify-between gap-3">

@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
@@ -32,10 +34,25 @@ def create_access_token(subject: str, extra: dict | None = None) -> str:
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 
-def create_refresh_token(subject: str) -> str:
+def create_refresh_token(subject: str, extra: dict | None = None) -> str:
     expire = datetime.now(timezone.utc) + timedelta(days=30)
-    payload = {"sub": subject, "type": "refresh", "exp": expire}
+    payload = {"sub": subject, "type": "refresh", "exp": expire, **(extra or {})}
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+
+
+def password_mark(password_hash: str) -> str:
+    """Carried by every sign-in and different after a password change, so changing
+    the password ends the sign-ins made with the old one."""
+    return hmac.new(settings.SECRET_KEY.encode(), password_hash.encode(), hashlib.sha256).hexdigest()[:16]
+
+
+def sign_in_tokens(user) -> dict:
+    """The access and refresh tokens for a user who has just proved who they are."""
+    sub, mark = str(user.id), password_mark(user.password_hash)
+    return {
+        "access_token": create_access_token(sub, {"role": user.role, "pw": mark}),
+        "refresh_token": create_refresh_token(sub, {"pw": mark}),
+    }
 
 
 def decode_token(token: str) -> dict | None:

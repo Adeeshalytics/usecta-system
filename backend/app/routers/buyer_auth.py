@@ -4,7 +4,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core import ratelimit
-from app.core.security import create_access_token, create_refresh_token, hash_password
+from app.core.security import hash_password, sign_in_tokens
 from app.database import get_db
 from app.models.buyer import BUYER_ROLE, Buyer
 from app.models.user import User
@@ -33,8 +33,7 @@ def register(body: BuyerRegister, db: Session = Depends(get_db)):
     offers_svc.notify_staff(db, f"New buyer registered: {buyer.name}", buyer.country, "/buyer-requests",
                             type_="buyer_request")
     db.commit()
-    sub = str(user.id)
-    return Token(access_token=create_access_token(sub, {"role": user.role}), refresh_token=create_refresh_token(sub))
+    return Token(**sign_in_tokens(user))
 
 
 @router.post("/forgot-password", dependencies=[Depends(ratelimit.limit("buyer-forgot", 5, 3600))])
