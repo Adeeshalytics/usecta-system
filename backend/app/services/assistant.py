@@ -84,7 +84,7 @@ class NoAnswer(Exception):
 
 
 def _client() -> httpx.Client:
-    return httpx.Client(timeout=60)
+    return httpx.Client(timeout=20)  # per reply; a quick model that is silent this long is stuck
 
 
 def _tools(look: Lookups) -> list:
@@ -210,6 +210,8 @@ def _send(client: httpx.Client, body: dict) -> dict:
             r = client.post(URL, json=body, headers={"x-goog-api-key": settings.GEMINI_API_KEY})
         except httpx.HTTPError as exc:
             print(f"[assistant] {type(exc).__name__}")
+            if isinstance(exc, httpx.TimeoutException):
+                raise AssistantUnavailable("Google is taking too long to answer right now. Please try again in a moment.") from exc
             raise AssistantUnavailable("The assistant can't be reached right now. Please try again.") from exc
         if r.status_code < 500 or last_try:
             break
@@ -248,7 +250,7 @@ def ask(db: Session, conversation: list[dict]) -> dict:
             # The last round must answer with what has been found.
             choice = "none" if round_no == MAX_ROUNDS else "auto"
             reply = _send(client, {**body, "input": steps, "generation_config": {
-                "thinking_level": "medium", "max_output_tokens": 16000, "tool_choice": choice}})
+                "thinking_level": "low", "max_output_tokens": 16000, "tool_choice": choice}})
             usage = reply.get("usage") or {}
             spent[0] += usage.get("total_input_tokens") or 0
             spent[1] += (usage.get("total_output_tokens") or 0) + (usage.get("total_thought_tokens") or 0)

@@ -210,3 +210,25 @@ def test_contact_details_stay_in_the_portal(gemini, staff):
         db.delete(m)
         db.commit()
         db.close()
+
+
+def test_questions_use_the_quick_settings(gemini, staff):
+    """Measured on the free tier, 2026-12-30: gemini-3.5-flash-lite on low thinking answered in 2-7 s;
+    gemini-helium and gemini-3.8-flash took 25 s to over a minute."""
+    assert type(settings).model_fields["ASSISTANT_MODEL"].default == "gemini-3.5-flash-lite"
+    gemini.replies = [final("Hello.", [])]
+    ask(staff, "Hello")
+    assert gemini.sent[0]["generation_config"]["thinking_level"] == "low"
+
+
+def test_a_silent_service_is_given_up_on_soon_and_explained(staff, monkeypatch):
+    assert assistant._client().timeout.read <= 20
+
+    def silent(request):
+        raise httpx.ReadTimeout("no reply", request=request)
+
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(assistant, "_client", lambda: httpx.Client(transport=httpx.MockTransport(silent)))
+    ratelimit._hits.clear()
+    r = ask(staff, "When does ZQA 5 2092 close?")
+    assert r.status_code == 503 and "taking too long" in r.json()["detail"]

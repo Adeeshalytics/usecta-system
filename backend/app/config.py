@@ -38,7 +38,8 @@ class Settings(BaseSettings):
     # Ask assistant (Google Gemini). Without a key the panel says it is not set up.
     # The key belongs in the server environment only.
     GEMINI_API_KEY: str = ""
-    ASSISTANT_MODEL: str = "gemini-helium"  # has a free tier
+    # Free, and quick on the free tier (2-7 s an answer when measured; the bigger free models took 25 s or more).
+    ASSISTANT_MODEL: str = "gemini-3.5-flash-lite"
     # Spoken replies: any Gemini voice name or voice_... id. Also has a free tier.
     ASSISTANT_VOICE_MODEL: str = "gemini-3.8-flash-tts"
     ASSISTANT_VOICE: str = "Charon"
