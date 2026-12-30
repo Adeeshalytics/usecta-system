@@ -75,7 +75,13 @@ each answer come from the database.
 - Each question, the recent conversation and the matching records are sent to Anthropic. It is
   billed per use; the backend log shows the tokens used by every question.
 - Voice uses the browser's speech feature (Chrome or Edge, English), which may process audio online.
-- Tests use a fake network: nothing is sent or billed.
+- **Hands-free** ("Turn on hands-free" in the panel, once per computer): say "Hello USECTA", then keep
+  talking; "stop" interrupts, "thank you" or 20 seconds of silence ends it. Waiting for the name runs
+  on the device (`frontend/lib/speech.ts`, about 60 MB download the first time); after that, speech goes
+  to the browser's online service. The switch is hidden in browsers without on-device recognition.
+  It works only while the portal is open in a tab. Conversation rules: `frontend/lib/handsfree.ts`.
+- General questions are answered under "General knowledge, not from your records".
+- Tests use a fake network: nothing is sent or billed. `npm test` in `frontend` checks hands-free.
 
 ## Local development (without Docker)
 

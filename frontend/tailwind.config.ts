@@ -19,6 +19,14 @@ const config: Config = {
         muted: "rgb(var(--c-muted) / <alpha-value>)",
         primary: "rgb(var(--c-primary) / <alpha-value>)",
       },
+      // The hands-free light (components/assistant): a ring that spreads and fades.
+      keyframes: {
+        "ping-slow": {
+          "0%": { boxShadow: "0 0 0 0 rgb(var(--c-success) / 0.6)" },
+          "100%": { boxShadow: "0 0 0 10px rgb(var(--c-success) / 0)" },
+        },
+      },
+      animation: { "ping-slow": "ping-slow 1.4s ease-out infinite" },
       fontFamily: {
         sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
         mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "monospace"],

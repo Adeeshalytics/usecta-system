@@ -31,8 +31,8 @@ def call(name: str, **args) -> dict:
     return message([{"type": "tool_use", "id": f"toolu_{uuid.uuid4().hex[:8]}", "name": name, "input": args}], "tool_use")
 
 
-def final(answer: str, rows: list) -> dict:
-    return message([{"type": "text", "text": json.dumps({"answer": answer, "rows": rows})}])
+def final(answer: str, rows: list, general: str = "") -> dict:
+    return message([{"type": "text", "text": json.dumps({"answer": answer, "general": general, "rows": rows})}])
 
 
 @pytest.fixture
@@ -156,3 +156,16 @@ def test_conversation_must_end_with_a_question_and_stay_short(claude, staff):
     assert ask(staff, "q", "a").status_code == 422
     assert ask(staff, "x" * 4001).status_code == 422
     assert ask(staff, "   ").status_code == 422
+
+
+def test_general_knowledge_is_kept_apart_from_the_records(claude, staff):
+    claude.replies = [final("", [], "It is a corticosteroid used for inflammation.")]
+    r = ask(staff, "What is prednisolone used for?").json()
+    assert r == {"answer": "", "general": "It is a corticosteroid used for inflammation.", "tables": []}
+    claude.replies = [final("It closes on 3 November.", [])]
+    assert ask(staff, "When does it close?").json()["general"] == ""
+
+
+def test_a_reply_with_nothing_in_it_is_not_an_answer(claude, staff):
+    claude.replies = [final(" ", [], "")]
+    assert ask(staff, "x").status_code == 502

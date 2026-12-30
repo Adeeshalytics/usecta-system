@@ -3,14 +3,30 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MessageCircleQuestion, Mic, RotateCcw, Send, Square, Volume2, VolumeX, X } from "lucide-react";
-import { MAX_QUESTION, askAssistant, assistantStatus, type AssistantTable, type AssistantTurn } from "@/lib/assistant";
-import { canListen, canSpeak, listen, speak, stopSpeaking } from "@/lib/speech";
+import {
+  MAX_QUESTION,
+  askAssistant,
+  assistantStatus,
+  spokenReply,
+  type AssistantTable,
+  type AssistantTurn,
+} from "@/lib/assistant";
+import { NOTHING_HEARD, canListen, canSpeak, listen, speak, stopSpeaking } from "@/lib/speech";
+import type { HandsFreeState } from "@/lib/handsfree";
+import { useHandsFree } from "./useHandsFree";
 
 const EXAMPLES = [
   "When does SPMC 3 2026 close?",
   "What quantity of prednisolone is in SPMC 3 2026?",
   "Who had the lowest price for prednisolone, and who was their local agent?",
 ];
+const STATUS = {
+  off: "",
+  waiting: "Waiting for “Hello USECTA”",
+  listening: "Listening. Say “thank you” when you're done",
+  thinking: "Looking it up…",
+  speaking: "Speaking. Say “stop” to interrupt",
+};
 const VOICE_KEY = "usecta_ask_voice"; // "off" = don't read answers aloud
 
 export default function AskAssistant() {
@@ -31,8 +47,56 @@ export default function AskAssistant() {
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
+  const turnsRef = useRef<AssistantTurn[]>([]);
+  const busyRef = useRef(false);
+  const byHand = useRef(false); // opened with a click, so the text box may take the focus
   openRef.current = open;
   aloudRef.current = aloud;
+
+  const show = useCallback((next: AssistantTurn[]) => {
+    turnsRef.current = next;
+    setTurns(next);
+  }, []);
+
+  /** Ask and show the answer; resolves with the words to read out. */
+  const submit = useCallback(
+    async (question: string): Promise<string> => {
+      if (busyRef.current) throw new Error("I'm still working on the last question.");
+      const id = conversation.current;
+      const before = turnsRef.current;
+      const next: AssistantTurn[] = [...before, { role: "user", content: question.slice(0, MAX_QUESTION) }];
+      show(next);
+      setProblem("");
+      busyRef.current = true;
+      setBusy(true);
+      try {
+        const reply = await askAssistant(next);
+        if (id !== conversation.current) return "";
+        show([...next, { role: "assistant", content: reply.answer, general: reply.general, tables: reply.tables }]);
+        return spokenReply(reply);
+      } catch (e) {
+        if (id !== conversation.current) return "";
+        show(before);
+        const why = e instanceof Error && e.message !== "Failed to fetch" ? e.message : "Can't reach the portal. Check your connection.";
+        setProblem(why);
+        throw new Error(why);
+      } finally {
+        if (id === conversation.current) {
+          busyRef.current = false;
+          setBusy(false);
+        }
+      }
+    },
+    [show]
+  );
+
+  const hands = useHandsFree({ ask: submit, aloud: () => aloudRef.current, onHeard: setText });
+  const handsOn = hands.setup === "on";
+
+  // "Hello USECTA" opens the panel.
+  useEffect(() => {
+    if (hands.awake) setOpen(true);
+  }, [hands.awake]);
 
   useEffect(() => {
     setVoice({ listen: canListen(), speak: canSpeak() });
@@ -49,7 +113,7 @@ export default function AskAssistant() {
 
   useEffect(() => {
     if (!open) return;
-    input.current?.focus();
+    if (byHand.current) input.current?.focus();
     assistantStatus()
       .then((s) => setConfigured(s.configured))
       .catch(() => setConfigured(null)); // asking will show the real problem
@@ -59,36 +123,26 @@ export default function AskAssistant() {
     end.current?.scrollIntoView({ block: "end" });
   }, [turns, busy, problem, open]);
 
-  const ask = useCallback(
-    async (question: string, spoken: boolean) => {
-      const q = question.trim();
-      if (!q || busy) return;
-      const id = conversation.current;
-      const next: AssistantTurn[] = [...turns, { role: "user", content: q }];
-      stopSpeaking();
-      setTurns(next);
-      setText("");
-      setProblem("");
-      setBusy(true);
-      try {
-        const reply = await askAssistant(next);
-        if (id !== conversation.current) return;
-        setTurns([...next, { role: "assistant", content: reply.answer, tables: reply.tables }]);
-        if (spoken && aloudRef.current && openRef.current) speak(reply.answer);
-      } catch (e) {
-        if (id !== conversation.current) return;
-        // Put the question back so it can be corrected or sent again.
-        setTurns(turns);
-        setText(q);
-        setProblem(e instanceof Error && e.message !== "Failed to fetch" ? e.message : "Can't reach the portal. Check your connection.");
-      } finally {
-        if (id === conversation.current) setBusy(false);
-      }
-    },
-    [busy, turns]
-  );
+  async function ask(question: string, spoken: boolean) {
+    const q = question.trim();
+    if (!q || busy) return;
+    hands.sleep();
+    stopSpeaking();
+    setText("");
+    try {
+      const words = await submit(q);
+      if (spoken && aloudRef.current && openRef.current) speak(words);
+    } catch {
+      setText(q); // so it can be corrected or sent again
+    }
+  }
 
   function toggleMic() {
+    if (handsOn) {
+      if (hands.awake) hands.sleep();
+      else hands.wake();
+      return;
+    }
     if (listening) {
       mic.current?.stop();
       return;
@@ -101,7 +155,10 @@ export default function AskAssistant() {
         mic.current = null;
         setListening(false);
         if (heard) ask(heard, true);
-        else setProblem(why ?? "I didn't hear anything. Please try again.");
+        else {
+          setText("");
+          setProblem(why ?? NOTHING_HEARD);
+        }
       });
     } catch {
       setListening(false);
@@ -113,21 +170,24 @@ export default function AskAssistant() {
     mic.current?.cancel();
     mic.current = null;
     setListening(false);
+    hands.sleep();
     stopSpeaking();
   }
 
   function close() {
     stopVoice();
     setOpen(false);
-    launcher.current?.focus();
+    if (byHand.current) launcher.current?.focus();
+    byHand.current = false;
   }
 
   function restart() {
     conversation.current += 1;
     stopVoice();
-    setTurns([]);
+    show([]);
     setText("");
     setProblem("");
+    busyRef.current = false;
     setBusy(false);
     input.current?.focus();
   }
@@ -143,17 +203,22 @@ export default function AskAssistant() {
   }
 
   const off = configured === false;
+  const micOn = listening || hands.state === "listening";
 
   return (
     <>
       <button
         ref={launcher}
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          byHand.current = true;
+          setOpen(true);
+        }}
         className={`btn-primary fixed bottom-4 right-4 z-30 rounded-full shadow-lg ${open ? "invisible" : ""}`}
         aria-haspopup="dialog"
         aria-expanded={open}
       >
-        <MessageCircleQuestion size={18} /> Ask
+        {handsOn ? <Orb state={hands.state} /> : <MessageCircleQuestion size={18} />}
+        {handsOn ? "Say “Hello USECTA”" : hands.setup === "needs-click" ? "Click anywhere to resume listening" : "Ask"}
       </button>
 
       {open && (
@@ -181,6 +246,8 @@ export default function AskAssistant() {
             </IconButton>
           </header>
 
+          {hands.supported && !off && <HandsFreeBar hands={hands} />}
+
           <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 text-sm" aria-live="polite">
             {off ? (
               <p className="text-muted">
@@ -189,7 +256,7 @@ export default function AskAssistant() {
             ) : (
               turns.length === 0 && (
                 <div className="space-y-2">
-                  <p className="text-muted">Ask about tenders, quantities, bid prices, companies or shipments.</p>
+                  <p className="text-muted">Ask about tenders, quantities, bid prices, companies or shipments, or a general question.</p>
                   {EXAMPLES.map((q) => (
                     <button
                       key={q}
@@ -210,15 +277,21 @@ export default function AskAssistant() {
                 </p>
               ) : (
                 <div key={i} className="space-y-3">
-                  <p className="whitespace-pre-wrap break-words leading-relaxed text-primary">{t.content}</p>
+                  {t.content && <p className="whitespace-pre-wrap break-words leading-relaxed text-primary">{t.content}</p>}
+                  {t.general && (
+                    <div className="rounded-md border border-border px-3 py-2">
+                      <p className="mb-1 text-xs font-medium text-warning">General knowledge, not from your records</p>
+                      <p className="whitespace-pre-wrap break-words leading-relaxed text-primary">{t.general}</p>
+                    </div>
+                  )}
                   {t.tables?.map((table, n) => <Evidence key={n} table={table} />)}
                 </div>
               )
             )}
             {busy && <p className="text-muted">Looking it up…</p>}
-            {problem && (
+            {(problem || hands.problem) && (
               <p role="alert" className="text-danger">
-                {problem}
+                {problem || hands.problem}
               </p>
             )}
             <div ref={end} />
@@ -237,15 +310,15 @@ export default function AskAssistant() {
               value={text}
               maxLength={MAX_QUESTION}
               disabled={off}
-              readOnly={listening}
+              readOnly={micOn}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
-                  if (!listening) ask(text, false);
+                  if (!micOn) ask(text, false);
                 }
               }}
-              placeholder={listening ? "Listening…" : "Type a question"}
+              placeholder={micOn ? "Listening…" : "Type a question"}
               aria-label="Your question"
               className="input resize-none"
             />
@@ -253,18 +326,18 @@ export default function AskAssistant() {
               <button
                 type="button"
                 onClick={toggleMic}
-                disabled={busy || off}
-                aria-pressed={listening}
-                aria-label={listening ? "Stop listening" : "Ask by voice"}
-                title={listening ? "Stop listening" : "Ask by voice"}
-                className={`btn-ghost shrink-0 px-3 disabled:opacity-50 ${listening ? "border-danger text-danger" : ""}`}
+                disabled={(busy && !handsOn) || off}
+                aria-pressed={micOn}
+                aria-label={micOn ? "Stop listening" : "Ask by voice"}
+                title={micOn ? "Stop listening" : "Ask by voice"}
+                className={`btn-ghost shrink-0 px-3 disabled:opacity-50 ${micOn ? "border-danger text-danger" : ""}`}
               >
-                {listening ? <Square size={18} /> : <Mic size={18} />}
+                {micOn ? <Square size={18} /> : <Mic size={18} />}
               </button>
             )}
             <button
               type="submit"
-              disabled={busy || off || listening || !text.trim()}
+              disabled={busy || off || micOn || !text.trim()}
               aria-label="Send question"
               title="Send question"
               className="btn-primary shrink-0 px-3 disabled:opacity-50"
@@ -275,6 +348,43 @@ export default function AskAssistant() {
         </section>
       )}
     </>
+  );
+}
+
+/** A small light that shows what the assistant is doing. */
+function Orb({ state }: { state: HandsFreeState }) {
+  const look = {
+    off: "bg-muted",
+    waiting: "bg-accent ring-2 ring-white/60",
+    listening: "bg-success motion-safe:animate-ping-slow",
+    thinking: "bg-warning motion-safe:animate-pulse",
+    speaking: "bg-accent motion-safe:animate-ping-slow",
+  }[state];
+  return <span aria-hidden="true" className={`inline-block h-3 w-3 shrink-0 rounded-full ${look}`} />;
+}
+
+function HandsFreeBar({ hands }: { hands: ReturnType<typeof useHandsFree> }) {
+  const { setup, state } = hands;
+  const line = {
+    off: "Say “Hello USECTA” instead of clicking. This computer listens for its name on the device; after that, what you say is sent online to be answered.",
+    preparing: "Getting ready. The first time downloads about 60 MB…",
+    "needs-click": "Click anywhere to resume listening.",
+    "other-tab": "Another portal tab is listening. Close it to use this one.",
+    on: hands.muted ? "Click anywhere once so I can speak." : STATUS[state],
+  }[setup];
+  return (
+    <div className="flex items-center gap-3 border-b border-border px-4 py-2.5 text-xs text-muted">
+      {setup === "on" && <Orb state={state} />}
+      <p className="flex-1" role="status">
+        {line}
+      </p>
+      <button
+        onClick={setup === "off" ? hands.turnOn : hands.turnOff}
+        className="shrink-0 rounded-md border border-border px-2.5 py-1.5 font-medium text-primary hover:bg-border/50"
+      >
+        {setup === "off" ? "Turn on hands-free" : "Turn off"}
+      </button>
+    </div>
   );
 }
 

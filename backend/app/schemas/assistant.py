@@ -38,7 +38,8 @@ class Table(BaseModel):
 
 
 class AskResponse(BaseModel):
-    answer: str
+    answer: str  # from the portal's records
+    general: str  # general knowledge, shown under its own label
     tables: list[Table]
 
 
