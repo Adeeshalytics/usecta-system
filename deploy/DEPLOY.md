@@ -171,6 +171,15 @@ One-time setup:
 
 **By hand** (same thing): `bash deploy/deploy.sh` in the repo folder on the server.
 
+## Ask assistant (Anthropic key)
+
+1. In the Anthropic Console (platform.claude.com), add billing credit, set a monthly spend limit
+   and create an API key for the portal.
+2. On the server, in the repo folder: `nano .env`, add `ANTHROPIC_API_KEY=<the key>`, save.
+3. `docker compose -f docker-compose.prod.yml up -d backend` (restarts only the backend).
+
+To switch it off, empty the value and repeat step 3.
+
 ## Monitoring
 
 Add a free monitor (e.g. UptimeRobot) for `https://portal.usecta.com/health`; it emails

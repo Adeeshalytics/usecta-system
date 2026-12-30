@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Sidebar from "./Sidebar";
 import TopBar from "./TopBar";
+import AskAssistant from "@/components/assistant/AskAssistant";
 import { STAFF_ROLES, clearTokens, getToken, getTokenRole } from "@/lib/api";
 import { CurrencyProvider } from "@/lib/currency";
 
@@ -60,9 +61,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <Sidebar open={navOpen} onClose={() => setNavOpen(false)} />
         <div className="flex-1 flex flex-col min-w-0">
           <TopBar onMenu={() => setNavOpen(true)} />
-          <main className="flex-1 p-4 sm:p-6 overflow-x-hidden">{children}</main>
+          <main className="flex-1 p-4 pb-20 sm:p-6 sm:pb-20 overflow-x-hidden">{children}</main>
         </div>
       </div>
+      <AskAssistant />
     </CurrencyProvider>
   );
 }

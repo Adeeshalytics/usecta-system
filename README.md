@@ -64,6 +64,19 @@ Send a test email with `python -m app.services.email_service you@example.com` (i
 backend container: `docker compose exec backend python -m app.services.email_service ...`).
 Tests always use the console backend, whatever `backend/.env` says.
 
+## Ask assistant
+
+The **Ask** button on staff pages answers questions by typing or voice ("What quantity of
+prednisolone is in SPMC 3 2026?"). Claude (Anthropic) works out what is being asked and picks
+read-only look-ups (`backend/app/services/assistant_lookups.py`); the figures and the table under
+each answer come from the database.
+
+- Needs `ANTHROPIC_API_KEY` in the server's `.env`. Without it the panel says it is not set up.
+- Each question, the recent conversation and the matching records are sent to Anthropic. It is
+  billed per use; the backend log shows the tokens used by every question.
+- Voice uses the browser's speech feature (Chrome or Edge, English), which may process audio online.
+- Tests use a fake network: nothing is sent or billed.
+
 ## Local development (without Docker)
 
 ### Backend
