@@ -35,6 +35,11 @@ class Settings(BaseSettings):
     # Comma-separated USECTA addresses that receive portal notifications.
     STAFF_NOTIFY_EMAILS: str = ""
 
+    # Ask assistant (Claude). Without a key the panel says it is not set up. The
+    # key belongs in the server environment only.
+    ANTHROPIC_API_KEY: str = ""
+    ASSISTANT_MODEL: str = "claude-opus-5-6"
+
     # Supplier portal
     PORTAL_BASE_URL: str = "http://localhost:3001"  # used to build links in emails
     # Business timezone (Sri Lanka, UTC+05:30) for portal deadlines.

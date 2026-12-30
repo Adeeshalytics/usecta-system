@@ -7,6 +7,7 @@ from app.config import settings
 from app.deps import require_buyer, require_staff, require_supplier, require_supplier_account
 from app.routers import (
     analytics,
+    assistant,
     auth,
     bids,
     buyer,
@@ -83,6 +84,7 @@ _STAFF_ROUTERS = (
     exports,
     portal_admin,
     buyer_admin,
+    assistant,
 )
 for _module in _STAFF_ROUTERS:
     app.include_router(_module.router, dependencies=[Depends(require_staff)])
