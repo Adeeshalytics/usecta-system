@@ -47,7 +47,7 @@ function upload<T>(action: "preview" | "publish", files: File[]) {
 }
 
 export const tradeApi = {
-  shipments: (signal?: AbortSignal) => request<Shipment[]>("/api/trade-insights", { signal }),
+  shipments: () => request<Shipment[]>("/api/trade-insights"),
   preview: (files: File[]) => upload<ImportSummary[]>("preview", files),
   publish: (files: File[]) => upload<{ published: number }>("publish", files),
 };

@@ -31,6 +31,7 @@ import type {
   Trader,
   User,
 } from "./types";
+import { forget } from "./cache";
 
 // Empty in production (the API is served from the same domain under /api).
 export const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -46,11 +47,13 @@ export function getToken(): string | null {
 export function setTokens(access: string, refresh: string) {
   localStorage.setItem(TOKEN_KEY, access);
   localStorage.setItem(REFRESH_KEY, refresh);
+  forget(); // another person may be signing in
 }
 
 export function clearTokens() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(REFRESH_KEY);
+  forget();
 }
 
 /** Role claim from the access token (admin/analyst/viewer/supplier), for

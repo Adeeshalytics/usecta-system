@@ -1,52 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import {
-  Bar,
-  BarChart,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { useMemo } from "react";
 import { api } from "@/lib/api";
-import type {
-  AnalyticsOverview,
-  CompetitorMatrix,
-  OutcomeSummary,
-} from "@/lib/types";
 import EmptyState from "@/components/shared/EmptyState";
-import { useChartColors } from "@/lib/theme";
-
-const OUTCOME_COLORS: Record<string, string> = {
-  Won: "#22C55E",
-  Lost: "#EF4444",
-  "No Award": "#6B7280",
-  Partial: "#F59E0B",
-  Pending: "#3B82F6",
-};
+import { OutcomePlot, useChartsSoon } from "@/components/charts/Charts";
+import { useCached } from "@/lib/useCached";
 
 export default function AnalyticsPage() {
-  const chart = useChartColors();
-  const [overview, setOverview] = useState<AnalyticsOverview | null>(null);
-  const [matrix, setMatrix] = useState<CompetitorMatrix | null>(null);
-  const [wl, setWl] = useState<OutcomeSummary | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    Promise.all([
-      api.analyticsOverview(),
-      api.competitorMatrix(),
-      api.winLoss(),
-    ])
-      .then(([o, m, w]) => {
-        setOverview(o);
-        setMatrix(m);
-        setWl(w);
-      })
-      .finally(() => setLoading(false));
-  }, []);
+  const { data, loading } = useCached("analytics", () =>
+    Promise.all([api.analyticsOverview(), api.competitorMatrix(), api.winLoss()])
+  );
+  const [overview, matrix, wl] = data ?? [];
+  useChartsSoon();
 
   const cellLookup = useMemo(() => {
     const m = new Map<string, { bids: number; lowest: number }>();
@@ -112,36 +77,7 @@ export default function AnalyticsPage() {
               page.
             </p>
           ) : (
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={wlData}>
-                <XAxis
-                  dataKey="name"
-                  tick={{ fill: chart.axis, fontSize: 12 }}
-                  axisLine={{ stroke: chart.grid }}
-                  tickLine={false}
-                />
-                <YAxis
-                  allowDecimals={false}
-                  tick={{ fill: chart.axis, fontSize: 12 }}
-                  axisLine={{ stroke: chart.grid }}
-                  tickLine={false}
-                />
-                <Tooltip
-                  contentStyle={{
-                    background: chart.tooltipBg,
-                    border: `1px solid ${chart.grid}`,
-                    borderRadius: 8,
-                    color: chart.tooltipText,
-                  }}
-                  cursor={{ fill: chart.grid, fillOpacity: 0.4 }}
-                />
-                <Bar dataKey="value" radius={[4, 4, 0, 0]}>
-                  {wlData.map((d) => (
-                    <Cell key={d.name} fill={OUTCOME_COLORS[d.name]} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            <OutcomePlot data={wlData} />
           )}
         </div>
 

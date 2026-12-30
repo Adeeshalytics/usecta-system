@@ -453,11 +453,17 @@ export interface PriceTrendPrice {
   price_lkr: number | null;
 }
 
+export interface PriceTrendPoint {
+  tender: string;
+  lowest_lkr: number | null;
+  lowest_usd: number;
+  prices: PriceTrendPrice[]; // every price recorded in that tender, lowest first
+}
+
 export interface PriceTrendItem {
   item_id: string;
   item_name: string;
-  // prices: every price recorded in that tender, lowest first.
-  points: { tender: string; lowest_lkr: number | null; lowest_usd: number; prices: PriceTrendPrice[] }[];
+  points: PriceTrendPoint[];
   change_pct: number | null; // null when priced in only one tender
 }
 

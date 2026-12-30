@@ -9,7 +9,7 @@ import type { ItemDetail, PriceHistoryRow } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
 import { useCurrency } from "@/lib/currency";
 import QuotedPrice from "@/components/shared/QuotedPrice";
-import PriceTrendChart from "@/components/charts/PriceTrendChart";
+import { PriceTrendPlot, useChartsSoon } from "@/components/charts/Charts";
 
 export default function ItemDetailPage() {
   const params = useParams();
@@ -19,6 +19,7 @@ export default function ItemDetailPage() {
   const [history, setHistory] = useState<PriceHistoryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [newAlias, setNewAlias] = useState("");
+  useChartsSoon();
 
   function load() {
     api
@@ -99,7 +100,7 @@ export default function ItemDetailPage() {
         <h2 className="text-sm font-medium text-primary mb-4">
           Price trend across tenders
         </h2>
-        <PriceTrendChart rows={history} />
+        <PriceTrendPlot rows={history} />
       </div>
 
       <div className="card">

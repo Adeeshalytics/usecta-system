@@ -48,6 +48,14 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
   const pathname = usePathname();
   const [awaiting, setAwaiting] = useState(0);
   const [newRequests, setNewRequests] = useState(0);
+  // The other pages are fetched ahead, so menu clicks are quick, but only once the
+  // page being opened has had the connection to itself.
+  const [settled, setSettled] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(true), 2000);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Offers waiting for a decision; refreshed on navigation and every minute.
   useEffect(() => {
@@ -113,6 +121,7 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
               <Link
                 key={href}
                 href={href}
+                prefetch={settled ? undefined : false}
                 className={cn(
                   "flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors",
                   active

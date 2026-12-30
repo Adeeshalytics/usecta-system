@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FileSignature, Users } from "lucide-react";
 import { api } from "@/lib/api";
-import type { Tender } from "@/lib/types";
-import { portalAdmin, type PortalSummary, type StaffOfferRow } from "@/lib/portal";
+import { portalAdmin } from "@/lib/portal";
+import { useCached } from "@/lib/useCached";
 import { useCurrency } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 import OfferStatusBadge from "@/components/portal/OfferStatusBadge";
@@ -31,33 +31,11 @@ function ReviewQueue() {
   const tenderId = params.get("tender") ?? "";
   const { money, ccy } = useCurrency();
 
-  const [rows, setRows] = useState<StaffOfferRow[] | null>(null);
-  const [summary, setSummary] = useState<PortalSummary | null>(null);
-  const [tenders, setTenders] = useState<Tender[]>([]);
-
-  useEffect(() => {
-    api.listTenders().then(setTenders).catch(() => {});
-  }, []);
-
   // Offers + counts: now, every 30 s, and whenever you come back to the tab.
-  useEffect(() => {
-    let alive = true;
-    const refresh = () => {
-      portalAdmin.offers({ status, tender_id: tenderId })
-        .then((r) => alive && setRows(r)).catch(() => alive && setRows((prev) => prev ?? []));
-      portalAdmin.summary(tenderId || undefined).then((s) => alive && setSummary(s)).catch(() => {});
-    };
-    setRows(null);
-    refresh();
-    const timer = setInterval(refresh, 30000);
-    const onVisible = () => document.visibilityState === "visible" && refresh();
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      alive = false;
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [status, tenderId]);
+  const offers = useCached(`offers?${status}&${tenderId}`, () => portalAdmin.offers({ status, tender_id: tenderId }), 30000);
+  const { data: summary } = useCached(`offers-summary?${tenderId}`, () => portalAdmin.summary(tenderId || undefined), 30000);
+  const { data: tenders = [] } = useCached("tenders", () => api.listTenders());
+  const rows = offers.data ?? (offers.error ? [] : null);
 
   const count = (value: string) =>
     value ? summary?.counts?.[value] ?? 0 : Object.values(summary?.counts ?? {}).reduce((a, b) => a + b, 0);

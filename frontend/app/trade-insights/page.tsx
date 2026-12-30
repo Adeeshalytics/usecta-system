@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Upload } from "lucide-react";
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { MonthPlot, useChartsSoon } from "@/components/charts/Charts";
 import EmptyState from "@/components/shared/EmptyState";
 import ImportPanel from "@/components/trade/ImportPanel";
 import ShipmentTable from "@/components/trade/ShipmentTable";
 import { getTokenRole } from "@/lib/api";
-import { useChartColors } from "@/lib/theme";
 import { tradeApi, type Shipment } from "@/lib/trade";
+import { useCached } from "@/lib/useCached";
 
 const groups = [
   { field: "buyer", label: "Buyer" },
@@ -81,24 +81,11 @@ function summarize(shipments: Shipment[], group: Group) {
 }
 
 export default function TradeInsightsPage() {
-  const chart = useChartColors();
-  const [shipments, setShipments] = useState<Shipment[] | null>(null);
-  const [error, setError] = useState("");
-  const [version, setVersion] = useState(0);
+  const { data: shipments, error, reload } = useCached("shipments", tradeApi.shipments);
+  useChartsSoon();
   const [showImport, setShowImport] = useState(false);
   const [filters, setFilters] = useState(emptyFilters);
   const [group, setGroup] = useState<Group>("buyer");
-
-  useEffect(() => {
-    const controller = new AbortController();
-    setError("");
-    tradeApi.shipments(controller.signal)
-      .then(setShipments)
-      .catch((err) => {
-        if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "Could not load shipments");
-      });
-    return () => controller.abort();
-  }, [version]);
 
   const { start, end, options } = useMemo(() => {
     let start = "", end = "";
@@ -150,11 +137,11 @@ export default function TradeInsightsPage() {
           </button>
         )}
       </div>
-      {showImport && <ImportPanel onPublish={() => setVersion((current) => current + 1)} />}
+      {showImport && <ImportPanel onPublish={reload} />}
       {error && (
         <div role="alert" className="card p-4 flex flex-wrap items-center gap-3 text-sm">
           <span className="text-danger">{error}</span>
-          <button type="button" className="btn-ghost" onClick={() => setVersion((current) => current + 1)}>Retry</button>
+          <button type="button" className="btn-ghost" onClick={reload}>Retry</button>
         </div>
       )}
       {!shipments && !error && <p role="status" className="text-sm text-muted">Loading shipments…</p>}
@@ -217,14 +204,7 @@ export default function TradeInsightsPage() {
             <div className="grid gap-4 lg:grid-cols-2">
               <section className="card p-4 min-w-0" aria-label="Shipment records by month">
                 <h2 className="text-sm font-semibold mb-4">Shipment records by month</h2>
-                <ResponsiveContainer width="100%" height={210}>
-                  <BarChart data={summary.months} accessibilityLayer>
-                    <XAxis dataKey="month" tick={{ fill: chart.axis, fontSize: 11 }} tickLine={false} />
-                    <YAxis allowDecimals={false} tick={{ fill: chart.axis, fontSize: 11 }} width={35} tickLine={false} />
-                    <Tooltip contentStyle={{ background: chart.tooltipBg, borderColor: chart.grid, color: chart.tooltipText }} />
-                    <Bar name="Records" dataKey="count" fill={chart.line} radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
+                <MonthPlot data={summary.months} />
               </section>
               <section className="card p-4 min-w-0" aria-label="Rankings by reported value">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">

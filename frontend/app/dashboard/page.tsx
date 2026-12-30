@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import type { DeadlineEvent, Tender } from "@/lib/types";
+import { useCached } from "@/lib/useCached";
 import { daysUntil, formatDate } from "@/lib/utils";
 import CountdownBadge from "@/components/shared/CountdownBadge";
 import StatusBadge from "@/components/shared/StatusBadge";
@@ -16,17 +15,8 @@ const EVENT_LABEL: Record<string, { text: string; color: string }> = {
 };
 
 export default function DashboardPage() {
-  const [tenders, setTenders] = useState<Tender[]>([]);
-  const [events, setEvents] = useState<DeadlineEvent[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    api
-      .listTenders()
-      .then(setTenders)
-      .finally(() => setLoading(false));
-    api.deadlines().then(setEvents).catch(() => setEvents([]));
-  }, []);
+  const { data: tenders = [], loading } = useCached("tenders", () => api.listTenders());
+  const { data: events = [] } = useCached("deadlines", api.deadlines);
 
   const active = tenders.filter((t) => t.status === "active");
   const closingSoon = active.filter((t) => {

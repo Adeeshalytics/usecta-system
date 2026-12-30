@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { api } from "@/lib/api";
-import type { Tender } from "@/lib/types";
+import { useCached } from "@/lib/useCached";
 import { formatDate } from "@/lib/utils";
 import CountdownBadge from "@/components/shared/CountdownBadge";
 import StatusBadge from "@/components/shared/StatusBadge";
@@ -14,17 +14,9 @@ import EmptyState from "@/components/shared/EmptyState";
 const FILTERS = ["all", "active", "closed", "awarded", "cancelled"];
 
 export default function TendersPage() {
-  const [tenders, setTenders] = useState<Tender[]>([]);
   const [filter, setFilter] = useState("all");
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    setLoading(true);
-    api
-      .listTenders(filter === "all" ? undefined : filter)
-      .then(setTenders)
-      .finally(() => setLoading(false));
-  }, [filter]);
+  const status = filter === "all" ? undefined : filter;
+  const { data: tenders = [], loading } = useCached(status ? `tenders?${status}` : "tenders", () => api.listTenders(status));
 
   return (
     <div className="space-y-5">

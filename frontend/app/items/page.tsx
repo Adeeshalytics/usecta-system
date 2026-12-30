@@ -1,33 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { Plus, Search } from "lucide-react";
 import { api } from "@/lib/api";
-import type { Item } from "@/lib/types";
+import { useCached, useSettled } from "@/lib/useCached";
 import EmptyState from "@/components/shared/EmptyState";
 
 export default function ItemsPage() {
-  const [items, setItems] = useState<Item[]>([]);
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("");
   const [standard, setStandard] = useState("");
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const t = setTimeout(() => {
-      setLoading(true);
-      api
-        .listItems({
-          q: q || undefined,
-          category: category || undefined,
-          standard: standard || undefined,
-        })
-        .then(setItems)
-        .finally(() => setLoading(false));
-    }, 250);
-    return () => clearTimeout(t);
-  }, [q, category, standard]);
+  const search = { q: useSettled(q), category: useSettled(category), standard: useSettled(standard) };
+  const { data: items = [], loading } = useCached(`items?${JSON.stringify(search)}`, () => api.listItems(search));
 
   return (
     <div className="space-y-5">

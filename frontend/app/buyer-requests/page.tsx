@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { buyerAdmin, type StaffRequestRow } from "@/lib/buyer";
+import { useState } from "react";
+import { buyerAdmin } from "@/lib/buyer";
+import { useCached } from "@/lib/useCached";
 import { cn } from "@/lib/utils";
 import { formatDateTime } from "@/components/portal/format";
 import BuyerStatusBadge from "@/components/buyer/BuyerStatusBadge";
@@ -18,27 +19,11 @@ const STAFF_LABEL = { new: "New", quoted: "Quoted", accepted: "Accepted", closed
 
 export default function BuyerRequests() {
   const [status, setStatus] = useState("new");
-  const [rows, setRows] = useState<StaffRequestRow[] | null>(null);
-  const [counts, setCounts] = useState<Record<string, number>>({});
-
   // Now, every 30 s, and when you come back to the tab.
-  useEffect(() => {
-    let alive = true;
-    const refresh = () => {
-      buyerAdmin.requests(status || undefined).then((r) => alive && setRows(r)).catch(() => alive && setRows([]));
-      buyerAdmin.summary().then((s) => alive && setCounts(s.counts)).catch(() => {});
-    };
-    setRows(null);
-    refresh();
-    const t = setInterval(refresh, 30000);
-    const onVisible = () => document.visibilityState === "visible" && refresh();
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      alive = false;
-      clearInterval(t);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [status]);
+  const requests = useCached(`buyer-requests?${status}`, () => buyerAdmin.requests(status || undefined), 30000);
+  const { data: summary } = useCached("buyer-summary", buyerAdmin.summary, 30000);
+  const rows = requests.data ?? (requests.error ? [] : null);
+  const counts: Record<string, number> = summary?.counts ?? {};
 
   const count = (v: string) => (v ? counts[v] ?? 0 : Object.values(counts).reduce((a, b) => a + b, 0));
 

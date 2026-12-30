@@ -1,19 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { bidsApi, lkr, type BidTenderSummary } from "@/lib/bids";
+import { bidsApi, lkr } from "@/lib/bids";
+import { useCached } from "@/lib/useCached";
 import { formatDate } from "@/lib/utils";
 import CountdownBadge from "@/components/shared/CountdownBadge";
 import { TenderTypeTag } from "@/components/tenders/TenderType";
 
 export default function MyBids() {
-  const [rows, setRows] = useState<BidTenderSummary[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    bidsApi.list().then(setRows).catch((e) => setError(e.message));
-  }, []);
+  const { data: rows, error } = useCached("bids", bidsApi.list);
 
   return (
     <div className="space-y-5">

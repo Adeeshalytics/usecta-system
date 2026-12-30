@@ -1,11 +1,12 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Plus, Search } from "lucide-react";
 import { api } from "@/lib/api";
-import type { CompanyRow, CompanyType } from "@/lib/types";
+import { useCached, useSettled } from "@/lib/useCached";
+import type { CompanyType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import EmptyState from "@/components/shared/EmptyState";
 import CompanyTypeBadge from "@/components/companies/CompanyTypeBadge";
@@ -28,20 +29,11 @@ function CompaniesList() {
   const typeParam = params.get("type");
   const type = isCompanyType(typeParam) ? typeParam : undefined;
 
-  const [rows, setRows] = useState<CompanyRow[]>([]);
   const [q, setQ] = useState("");
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const t = setTimeout(() => {
-      setLoading(true);
-      api
-        .listCompanies({ type, q: q || undefined })
-        .then(setRows)
-        .finally(() => setLoading(false));
-    }, 250);
-    return () => clearTimeout(t);
-  }, [q, type]);
+  const search = useSettled(q);
+  const { data: rows = [], loading } = useCached(`companies?${type ?? ""}&${search}`, () =>
+    api.listCompanies({ type, q: search || undefined })
+  );
 
   function setType(v: CompanyType | "") {
     router.replace(v ? `${pathname}?type=${v}` : pathname);
