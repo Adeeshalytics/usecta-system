@@ -171,11 +171,12 @@ One-time setup:
 
 **By hand** (same thing): `bash deploy/deploy.sh` in the repo folder on the server.
 
-## Ask assistant (Anthropic key)
+## Ask assistant (Gemini key)
 
-1. In the Anthropic Console (platform.claude.com), add billing credit, set a monthly spend limit
-   and create an API key for the portal.
-2. On the server, in the repo folder: `nano .env`, add `ANTHROPIC_API_KEY=<the key>`, save.
+1. Create an API key at aistudio.google.com/apikey. It is free while the project has no billing.
+   Free use lets Google use the questions and matching records to improve its products, with human
+   review; turning on billing for the project stops that. The key is the same either way.
+2. On the server, in the repo folder: `nano .env`, add `GEMINI_API_KEY=<the key>`, save.
 3. `docker compose -f docker-compose.prod.yml up -d backend` (restarts only the backend).
 
 To switch it off, empty the value and repeat step 3.

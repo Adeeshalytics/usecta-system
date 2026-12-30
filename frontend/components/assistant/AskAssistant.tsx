@@ -251,7 +251,7 @@ export default function AskAssistant() {
           <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 text-sm" aria-live="polite">
             {off ? (
               <p className="text-muted">
-                The assistant is not set up yet. An administrator needs to add the Anthropic key on the server.
+                The assistant is not set up yet. An administrator needs to add the Gemini key on the server.
               </p>
             ) : (
               turns.length === 0 && (

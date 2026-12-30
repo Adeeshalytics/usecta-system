@@ -67,13 +67,17 @@ Tests always use the console backend, whatever `backend/.env` says.
 ## Ask assistant
 
 The **Ask** button on staff pages answers questions by typing or voice ("What quantity of
-prednisolone is in SPMC 3 2026?"). Claude (Anthropic) works out what is being asked and picks
+prednisolone is in SPMC 3 2026?"). Google Gemini works out what is being asked and picks
 read-only look-ups (`backend/app/services/assistant_lookups.py`); the figures and the table under
 each answer come from the database.
 
-- Needs `ANTHROPIC_API_KEY` in the server's `.env`. Without it the panel says it is not set up.
-- Each question, the recent conversation and the matching records are sent to Anthropic. It is
-  billed per use; the backend log shows the tokens used by every question.
+- Needs `GEMINI_API_KEY` in the server's `.env`. Without it the panel says it is not set up.
+- Each question, the recent conversation and the matching records (prices and company names included)
+  are sent to Google. On a **free** key Google may use them to improve its products and people may
+  review them, and its terms say not to send confidential information; on a key with billing it does
+  not use them that way. Contact names, emails and phone numbers are never sent, only shown on screen.
+- The free key has a request limit per minute and per day (aistudio.google.com/rate-limit); one
+  question uses about 2-4 requests. The backend log shows the requests and tokens of every question.
 - Voice uses the browser's speech feature (Chrome or Edge, English), which may process audio online.
 - **Hands-free** ("Turn on hands-free" in the panel, once per computer): say "Hello USECTA", then keep
   talking; "stop" interrupts, "thank you" or 20 seconds of silence ends it. Waiting for the name runs
@@ -81,7 +85,7 @@ each answer come from the database.
   to the browser's online service. The switch is hidden in browsers without on-device recognition.
   It works only while the portal is open in a tab. Conversation rules: `frontend/lib/handsfree.ts`.
 - General questions are answered under "General knowledge, not from your records".
-- Tests use a fake network: nothing is sent or billed. `npm test` in `frontend` checks hands-free.
+- Tests use a fake network: nothing is sent. `npm test` in `frontend` checks hands-free.
 
 ## Local development (without Docker)
 

@@ -43,7 +43,8 @@ _TABLES = {
                        ("Mark-up", "markup"), ("Our bid", "our_bid_price"),
                        ("Previous lowest", "previous_tender_lowest")]),
     "c": ("Companies", [("Company", "name"), ("Type", "type"), ("Country", "country"),
-                        ("Bids recorded", "bids_recorded")]),
+                        ("Bids recorded", "bids_recorded"), ("Contact", "contact_person"), ("Email", "email"),
+                        ("Phone", "phone")]),
     "s": ("Shipments", [("Date", "date"), ("Product", "product"), ("Buyer", "buyer"), ("Supplier", "supplier"),
                         ("Quantity", "quantity"), ("Unit rate", "unit_rate")]),
 }
@@ -310,7 +311,7 @@ class Lookups:
         for (kind, cid), (c, company) in people.items():
             if (kind, cid) not in keep:
                 continue
-            extra = {f: _text(getattr(c, f)) for f in ("contact_person", "email", "phone", "website") if hasattr(c, f)}
+            extra = {f: _text(getattr(c, f, None)) for f in ("contact_person", "email", "phone", "website")}
             if kind == "manufacturer":
                 extra.update(gmp_status=_text(c.gmp_status), gmp_expiry=_date(c.gmp_expiry))
             rows.append(self._row(

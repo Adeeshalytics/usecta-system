@@ -33,7 +33,7 @@ services:
       SEED_ADMIN_PASSWORD: admin123
       # Frontend is published on host 3001 (3000 taken by another project).
       FRONTEND_ORIGIN: http://localhost:3001
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     ports:
       - "8000:8000"
     depends_on:

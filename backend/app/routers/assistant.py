@@ -15,7 +15,7 @@ router = APIRouter(prefix="/api/assistant", tags=["assistant"])
 
 @router.get("/status", response_model=AssistantStatus)
 def status():
-    return {"configured": bool(settings.ANTHROPIC_API_KEY)}
+    return {"configured": bool(settings.GEMINI_API_KEY)}
 
 
 @router.post("/ask", response_model=AskResponse)
