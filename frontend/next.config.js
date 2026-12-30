@@ -5,7 +5,11 @@ const nextConfig = {
   output: "standalone",
   // The logo is on every page: keep it for a day instead of asking about it each time.
   async headers() {
-    return [{ source: "/usecta-logo.png", headers: [{ key: "Cache-Control", value: "public, max-age=86400" }] }];
+    return [
+      { source: "/usecta-logo.png", headers: [{ key: "Cache-Control", value: "public, max-age=86400" }] },
+      // Fonts never change under the same name.
+      { source: "/fonts/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+    ];
   },
   // The supplier portal moved from /portal to /supplier; keep old links working.
   async redirects() {
